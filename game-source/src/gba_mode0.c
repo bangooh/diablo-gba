@@ -175,18 +175,13 @@ static unsigned hud_transparent=1;
 volatile unsigned hero_occluded_pixels;
 
 static uint16_t base_palette[512] __attribute__((aligned(4)));
-static uint8_t gamma_level=2,death_red_ready,dpad_rotation,map_layout;
+static uint8_t brightness_level=3,death_red_ready,dpad_rotation,map_layout;
 static void actor_palette_refresh(void);
-static __attribute__((section(".text.ui"),noinline)) void apply_gamma(void){
-    for(int i=0;i<512;i++){
-        unsigned c=base_palette[i],out=0;
-        for(unsigned shift=0;shift<15;shift+=5){
-            unsigned v=((c>>shift)&31)*(8+gamma_level)/10;
-            if(v>31)v=31;out|=v<<shift;
-        }
-        R16(0x05000000+i*2)=(uint16_t)out;
-    }
-    actor_palette_refresh();
+#include "brightness.h"
+#include "fixed_ui.h"
+static __attribute__((section(".text.ui"),noinline)) void apply_brightness(void){
+ for(int i=0;i<512;i++)R16(0x05000000+i*2)=i>=256+3*16&&i<256+4*16?brightness_ui_color(base_palette[i]):brightness_color(base_palette[i],brightness_level);
+ actor_palette_refresh();fixed_ui_palette();
 }
 #include "motion.h"
 typedef struct {uint16_t x_pal_shape,tile_size;int16_t y,depth;} Obj;
@@ -356,11 +351,7 @@ _Static_assert(RAW_TOWN_FONT==2624&&RAW_DUNGEON_FONT==2624,"font layout capacity
 #include "durability_hud.inc"
 /* Retain5x5 strokes; add a one-pixel lower-right gray shadow in the spare8x8 cell. */
 #include "monster_palette.inc"
-static UI_FN unsigned info_color(unsigned target){
- unsigned best=~0u,index=1;
- for(unsigned i=1;i<256;i++){if(!game.area&&!bg_static_index(i))continue;unsigned c=base_palette[i];int r=(int)(c&31)-(int)target,g=(int)((c>>5)&31)-(int)target,b=(int)((c>>10)&31)-(int)target;unsigned d=(unsigned)(r*r+g*g+b*b);if(d<best){best=d;index=i;}}
- return index;
-}
+static UI_FN unsigned info_color(unsigned target){return fixed_ui_ink(target|(target<<5)|(target<<10));}
 /* Percent uses the otherwise unused leading font tile. Keep the existing
  * forty-character frontend font and all packed font sizes unchanged. */
 static UI_FN void hud_percent_pixels(uint8_t *pixels,unsigned color){
@@ -391,7 +382,7 @@ static UI_FN void outline_info_font(void){
 static unsigned hud_font_ink;
 static UI_FN void unpack_font(const uint8_t *src){
     if(lz_decode(src,load_buffer,sizeof(load_buffer))==2624){
-        if(hud_transparent)outline_info_font();
+        if(hud_transparent)outline_info_font();else fixed_ui_font((uint8_t*)load_buffer,2624,((uint8_t*)load_buffer)[37*64]);
         dma((uint8_t*)load_buffer+64,(void*)0x06009840,1984);
         dma((uint8_t*)load_buffer+2048,(void*)0x0600c000,576);
         hud_percent_tile((void*)0x06009800,HUD_WHITE);
@@ -449,12 +440,12 @@ static inline unsigned large_font_tile(unsigned glyph){return glyph<22?133+glyph
 static UI_FN void unpack_large_font(void){
     overlay_level=~0u;
     if(lz_decode(game.area?asset_town_font_large:asset_dungeon_font_large,load_buffer,sizeof(load_buffer))==40*64){
-        if(hud_transparent){uint8_t *p=(uint8_t*)load_buffer,bg=p[36*64];for(unsigned i=0;i<40*64;i++)if(p[i]==bg)p[i]=0;}
+        fixed_ui_font((uint8_t*)load_buffer,40*64,((uint8_t*)load_buffer)[36*64]);
         dma(load_buffer,(void*)0x0600a140,22*64);
         dma((uint8_t*)load_buffer+22*64,(void*)0x0600a8c0,18*64);
     }
     if(lz_decode(game.area?asset_town_overlay_font:asset_dungeon_overlay_font,load_buffer,sizeof(load_buffer))==OVERLAY_FONT_BYTES){
-        overlay_bg=((uint8_t*)load_buffer)[8];
+        fixed_ui_font((uint8_t*)load_buffer,OVERLAY_FONT_BYTES,((uint8_t*)load_buffer)[8]);overlay_bg=0;
         dma(load_buffer,(void*)0x0600b280,13*64);
         dma((uint8_t*)load_buffer+13*64,(void*)0x0600b7c0,OVERLAY_FONT_BYTES-13*64);
     }
@@ -508,6 +499,7 @@ static UI_FN void loading_begin(unsigned destination){
     const uint8_t *palette=loading_area==6?asset_loading_tristram_palette:loading_area==5?asset_loading_cut4_palette:loading_area==4?asset_loading_cut3_palette:loading_area==3?asset_loading_cut2_palette:loading_area==2?asset_loading_cutl1d_palette:asset_loading_cuttt_palette;
     lz_decode(picture,town_map,sizeof(town_map));dma(town_map,(void*)0x06000000,240*160);
     unpack_to(palette,(void*)0x05000000,512);
+    for(unsigned i=0;i<256;i++)R16(0x05000000+i*2)=brightness_ui_color(R16(0x05000000+i*2));
     /* Clear affine transform left by automap before Mode4 bitmap display. */
     R16(0x04000020)=256;R16(0x04000022)=0;R16(0x04000024)=0;R16(0x04000026)=256;
     R32(0x04000028)=0;R32(0x0400002c)=0;
@@ -729,7 +721,7 @@ static UI_FN void load_scene(void){
     /* Spare arrow-bank entries hold flat HUD colors. Build the death lookup
      * first so its existing pixel translation remains unchanged. */
     for(unsigned i=0;i<SPELL_FLAT_COLOR_COUNT;i++)base_palette[256+SPELL_FLAT_PALETTE_BANK*16+SPELL_FLAT_FIRST_COLOR+i]=spell_flat_colors[0][i];
-    apply_gamma();loading_phase=0;
+    apply_brightness();loading_phase=0;
     outer_mask_load(game.area?7:3,game_light_radius());map_last_x=-1;map_init=1;map_pending=0;
     scene_loads++;
     audio_start(audio_region_track(game.area,game_dungeon_depth()));
@@ -760,7 +752,7 @@ static UI_FN void stream_town(void){
                 for(unsigned p=0;p<16;p++)((uint32_t*)load_buffer)[p]=((uint32_t*)town_depth[slot])[p]=0;
             }
             if(item_count)town_items_overlay(items,item_count,x*8,y*8,slot,(uint8_t*)load_buffer,&item_ready,item_lut);
-            dma(load_buffer,(void*)(0x06000000+world_tile(slot)*64),64);
+            fixed_ui_terrain((uint8_t*)load_buffer);dma(load_buffer,(void*)(0x06000000+world_tile(slot)*64),64);
             depth_max[slot]=0;
             for(int p=0;p<64;p++)if(town_depth[slot][p] && y*8+town_depth[slot][p]>depth_max[slot])depth_max[slot]=(uint16_t)(y*8+town_depth[slot][p]);
             ring_x[slot]=x;ring_y[slot]=y;
@@ -1000,6 +992,7 @@ enum { COOP_TERRAIN_STAGE_TILES=240 };
 #define COOP_TERRAIN_INDEX (DEATH_SPRITE_STAGE+5*2048)
 _Static_assert(COOP_TERRAIN_STAGE_TILES*66<=4*4096,"co-op terrain stage capacity");
 THUMB_FN static UI_FN void terrain_stage(unsigned slot,const void *pixels,unsigned invalid_raw){
+ uint32_t ui_safe[16];dma(pixels,ui_safe,64);invalid_raw|=fixed_ui_terrain((uint8_t*)ui_safe);pixels=ui_safe;
  if(coop_active&&terrain_upload_count<COOP_TERRAIN_STAGE_TILES){
   dma(pixels,COOP_TERRAIN_STAGE+terrain_upload_count*64,64);
   COOP_TERRAIN_SLOTS[terrain_upload_count]=(uint16_t)slot;
@@ -1510,7 +1503,7 @@ THUMB_FN static UI_FN void vital_bars(void){
         unsigned index=256+SPELL_FLAT_PALETTE_BANK*16+SPELL_FLAT_FIRST_COLOR;
         for(unsigned shade=0;shade<4;shade++,index++){
         unsigned color=spell_flat_colors[type?type-1:4][shade],adjusted=0;base_palette[index]=(uint16_t)color;
-        for(unsigned shift=0;shift<15;shift+=5){unsigned v=((color>>shift)&31)*(8+gamma_level)/10;adjusted|=(v>31?31:v)<<shift;}
+        adjusted=brightness_ui_color(color);
         R16(0x05000000+index*2)=(uint16_t)adjusted;
         }
         dma(load_buffer,(void*)(0x06010000+1008*32),512);last_spell_icon=key;
@@ -1735,7 +1728,7 @@ static UI_FN void hero_appearance_prepare(void){
   * equipment transition and invalidate images before changing bank0. */
  death_sprite_palette();
  ++crowd_mask_epoch;for(unsigned i=0;i<13;i++)last_frame[i]=-1;
- actor_palette_reset();apply_gamma();
+ actor_palette_reset();apply_brightness();
 }
 #include "../generated/hero_death_pose.h"
 typedef struct {const uint8_t *asset;int count,frame;} HeroPose;

@@ -348,7 +348,7 @@ static UI_FN void coop_run_frame(unsigned held,unsigned pressed){
   death_red_ready=0;map_last_x=-1;map_init=1;map_pending=0;
   for(unsigned i=0;i<WORLD_TILES;i++)terrain_invalidate(i);
   ++crowd_mask_epoch;for(unsigned i=0;i<13;i++)last_frame[i]=-1;
-  effect_tiles_invalidate();actor_palette_reset();apply_gamma();
+  effect_tiles_invalidate();actor_palette_reset();apply_brightness();
   place(&motion[0],game.x,game.y);
  }
  profile_time(4,profile_sim);

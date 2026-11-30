@@ -89,7 +89,7 @@ static UI_FN void town_drops_apply(Game *g){
   for(unsigned j=0;j<12;j++)((uint8_t*)d)[4+j]=s->payload[j];
  }
 }
-static UI_FN void save_metadata(void){if(game.area)town_drops_capture(&game);save_buffer.seed=campaign_seed;save_buffer.quest=butcher_quest;save_buffer.smith=town_smith;for(unsigned i=0;i<VENDOR_COUNT-1;i++)save_buffer.other[i]=town_other[i];save_buffer.premium=town_premium;save_buffer.quests=quest_progress;save_buffer.shop_reserved=0;save_buffer.metadata_padding=options_volume_pack(audio_music_enabled?audio_music_volume:0,audio_effects_volume);save_buffer.metadata_padding3=options_dpad_pack(dpad_rotation,map_layout);save_buffer.metadata_reserved=coop_campaign_epoch;save_buffer.metadata_padding2=game_difficulty;capture_history();}
+static UI_FN void save_metadata(void){if(game.area)town_drops_capture(&game);save_buffer.seed=campaign_seed;save_buffer.quest=butcher_quest;save_buffer.smith=town_smith;for(unsigned i=0;i<VENDOR_COUNT-1;i++)save_buffer.other[i]=town_other[i];save_buffer.premium=town_premium;save_buffer.quests=quest_progress;save_buffer.shop_reserved=0;save_buffer.metadata_padding=options_volume_pack(audio_music_enabled?audio_music_volume:0,audio_effects_volume);save_buffer.metadata_padding3=options_display_pack(dpad_rotation,map_layout,brightness_level);save_buffer.metadata_reserved=coop_campaign_epoch;save_buffer.metadata_padding2=game_difficulty;capture_history();}
 /* Live goats retain9-bit HP and maxHP in the coordinate high bits.
  * Legal tile coordinates need only7 bits. Dead records keep signed16 HP.
  * Retail Hell multiplayer Gharbad is483 HP; the five-byte size is unchanged. */
@@ -183,7 +183,7 @@ static UI_FN int save_restore(Game *g){
  for(unsigned i=0;i<sizeof(meta);i++)((uint8_t*)&save_buffer)[i]=((uint8_t*)&meta)[i];
  if(!meta.location.area&&!floor_read(meta.location.reserved,&save_buffer.floor))return 0;
  game_spell_new_campaign();game_set_difficulty(save_buffer.metadata_padding2);coop_campaign_epoch=save_buffer.metadata_reserved;
- options_volume_apply(save_buffer.metadata_padding);dpad_rotation=options_dpad_unpack(save_buffer.metadata_padding3);map_layout_set(options_map_unpack(save_buffer.metadata_padding3));
+ brightness_level=options_brightness_unpack(save_buffer.metadata_padding3); options_volume_apply(save_buffer.metadata_padding);dpad_rotation=options_dpad_unpack(save_buffer.metadata_padding3);map_layout_set(options_map_unpack(save_buffer.metadata_padding3));
  dungeon_level=save_buffer.location.reserved;butcher_quest=save_buffer.quest;campaign_seed=save_buffer.seed;quest_progress=save_buffer.quests;town_premium=save_buffer.premium;town_smith=save_buffer.smith;for(unsigned i=0;i<VENDOR_COUNT-1;i++)town_other[i]=save_buffer.other[i];
  if(!save_buffer.location.area){
   floor_generate(g,dungeon_level);floor_apply(g,&save_buffer.floor);game_explore_import(save_buffer.floor.explored);
@@ -203,7 +203,7 @@ static UI_FN int save_write(unsigned animation){
  unsigned floor=game.area?0:dungeon_level;
  if(floor){if(!floor_capture(&save_buffer.floor,&game))return 0;save_buffer.generated|=1u<<(floor-1);}
  save_location(&game);save_metadata();game_get_character(&game,&save_buffer.hero);
- save_buffer.player=motion[0];save_buffer.gamma=gamma_level;save_buffer.animation=animation;
+ save_buffer.player=motion[0];save_buffer.gamma=2;save_buffer.animation=animation;
  if(game.won&&save_buffer.hero.hp<=0)save_buffer.hero.hp=game_character_max_hp(&save_buffer.hero);
  if(!save_metadata_valid((const SaveMeta*)&save_buffer))return 0;audio_stop();
  save_buffer.metadata_reserved=coop_campaign_epoch+1;
@@ -230,7 +230,7 @@ static UI_FN int save_prepare_shops(int fresh){
 }
 /* Construct a valid personal world without touching the active shared world. */
 static UI_FN int save_personal_begin(const CharacterState *hero,uint32_t seed){
- clear_save_buffer();save_buffer.hero=*hero;save_buffer.seed=seed;save_buffer.gamma=gamma_level;save_buffer.metadata_padding=options_volume_pack(audio_music_enabled?audio_music_volume:0,audio_effects_volume);save_buffer.metadata_padding3=options_dpad_pack(dpad_rotation,map_layout);save_buffer.quest=item_seed(seed^0x51524731u)%3!=0;
+ clear_save_buffer();save_buffer.hero=*hero;save_buffer.seed=seed;save_buffer.gamma=2;save_buffer.metadata_padding=options_volume_pack(audio_music_enabled?audio_music_volume:0,audio_effects_volume);save_buffer.metadata_padding3=options_display_pack(dpad_rotation,map_layout,brightness_level);save_buffer.quest=item_seed(seed^0x51524731u)%3!=0;
  if(save_buffer.hero.hp<=0)save_buffer.hero.hp=game_character_max_hp(&save_buffer.hero);
  save_buffer.location.x=75;save_buffer.location.y=68;save_buffer.location.area=1;save_buffer.location.reserved=1;
  int x=(1536+7*16)*256,y=(128+143*8)*256;save_buffer.player=(Motion){x,y,x,y,x,y,0,0,0};
@@ -238,7 +238,7 @@ static UI_FN int save_personal_begin(const CharacterState *hero,uint32_t seed){
  return save_prepare_shops(1)&&save_metadata_valid((const SaveMeta*)&save_buffer);
 }
 static UI_FN int region_prepare_metadata(const CharacterState *hero,unsigned level,int fresh){
- save_buffer.hero=*hero;save_buffer.gamma=gamma_level;save_buffer.animation=0;
+ save_buffer.hero=*hero;save_buffer.gamma=2;save_buffer.animation=0;
  save_metadata();if(region_shortcut&&region_stage.area)save_buffer.quests.finale_flags|=(uint16_t)(1u<<(12+region_shortcut));region_player_position(&region_stage);save_location(&region_stage);save_buffer.location.reserved=level;
  unsigned destination=region_stage.area?0:level;
  if(fresh){game_quest_init(&save_buffer.quests,campaign_seed);for(unsigned i=0;i<TOWN_DROPS;i++)save_buffer.town_drops[i]=(SavedDrop){0};}
@@ -462,7 +462,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) void menu_input(unsigned p
             }else if(confirm_action==2){
                 CharacterState hero;
                 if(session_hero)game_get_character(&game,&hero);
-                else if(save_read()){hero=save_buffer.hero;gamma_level=save_buffer.gamma;options_volume_apply(save_buffer.metadata_padding);dpad_rotation=options_dpad_unpack(save_buffer.metadata_padding3);map_layout_set(options_map_unpack(save_buffer.metadata_padding3));}
+                else if(save_read()){hero=save_buffer.hero;brightness_level=options_brightness_unpack(save_buffer.metadata_padding3);options_volume_apply(save_buffer.metadata_padding);dpad_rotation=options_dpad_unpack(save_buffer.metadata_padding3);map_layout_set(options_map_unpack(save_buffer.metadata_padding3));}
                 else{menu_mode=4;menu_notice="NO VALID HERO";menu_draw();return;}
                 game_seed_next(item_seed(campaign_seed ^ (uint32_t)R16(0x04000100)*2654435761u ^ graphics_frames*2246822519u ^ (uint32_t)game.ticks));
                 game_set_difficulty(new_difficulty);game_new_campaign(&game,&hero);active_game=session_hero=1;
@@ -471,7 +471,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) void menu_input(unsigned p
                 menu_close();return;
             }else if(save_read()){
                 if(!save_restore(&game)){menu_reload(*animation);menu_mode=4;menu_notice="LOAD FAILED";menu_draw();return;}
-                gamma_level=save_buffer.gamma;*animation=save_buffer.animation;active_game=session_hero=1;
+                brightness_level=options_brightness_unpack(save_buffer.metadata_padding3);*animation=save_buffer.animation;active_game=session_hero=1;
                 Motion player=save_buffer.player;
                 load_scene();reset_visuals();motion[0]=player;
                 draw(*animation);reveal_scene();menu_close();return;
@@ -496,7 +496,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) void menu_input(unsigned p
             audio_set_effects_volume((unsigned)clamp((int)audio_effects_volume+((pressed&KEY_RIGHT)?1:-1),1,10));
         }
         if(menu_choice==2 && (pressed&(KEY_LEFT|KEY_RIGHT))){
-            gamma_level=(unsigned)clamp((int)gamma_level+((pressed&KEY_RIGHT)?1:-1),0,OPTIONS_GAMMA_LEVELS-1);apply_gamma();
+            unsigned next=(unsigned)clamp((int)brightness_level+((pressed&KEY_RIGHT)?1:-1),1,5);if(next!=brightness_level){brightness_level=next;apply_brightness();}
         }
         if(menu_choice==3&&(pressed&(KEY_LEFT|KEY_RIGHT|KEY_A))){
             /* Visible order: CCW, Original, CW; A advances like Right. */

@@ -1,0 +1,22 @@
+{
+  "standard": {
+    "rom_bytes": 33554432,
+    "ewram_static_bytes": 262088,
+    "iwram_code_bytes": 24468,
+    "spell_lighting": "off",
+    "sha256": "a2e37d40378ae612298a232d64cce443cc36285871c45cd38dfb7013d8191f86",
+    "gba_header_checksum": "PASS",
+    "arm_elf": "PASS",
+    "note": "Static allocation only; IWRAM stack and hardware timing require separate validation."
+  },
+  "ez4": {
+    "rom_bytes": 33554432,
+    "ewram_static_bytes": 262080,
+    "iwram_code_bytes": 24564,
+    "spell_lighting": "off",
+    "sha256": "b032795110c1d3fe016388d3c31112f6e496ceb225585bb2a790828d5f19287d",
+    "gba_header_checksum": "PASS",
+    "arm_elf": "PASS",
+    "note": "Static allocation only; IWRAM stack and hardware timing require separate validation."
+  }
+}

@@ -1,4 +1,10 @@
-# Diablo GBA — source distribution (0.9.7.7)
+# Diablo GBA — source distribution (0.9.7.8)
+
+## Version 0.9.7.8
+
+Five brightness presets and fixed UI colors, original fast maps, and the
+Standard RAM byte-write save fix. Diagnostic screens and probes are removed.
+See [changes, build validation and hardware retest limits](docs/RELEASE-0.9.7.8.md).
 
 ## Version 0.9.7.7
 

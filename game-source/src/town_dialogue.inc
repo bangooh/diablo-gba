@@ -99,15 +99,8 @@ static UI_FN void dialogue_scrollbar(uint8_t *pixels,unsigned top,unsigned start
 }
 /* Cold UI-only shading; the 5x5 information font is unchanged. */
 static UI_FN unsigned dialogue_shade(unsigned color,unsigned scale){
- unsigned c=base_palette[color],best=~0u,result=color;
- int r=(c&31)*scale/8,g=((c>>5)&31)*scale/8,b=((c>>10)&31)*scale/8;
- if(r>31)r=31;if(g>31)g=31;if(b>31)b=31;
- for(unsigned i=1;i<256;i++){
-  if(!game.area&&!bg_static_index(i))continue;
-  c=base_palette[i];int dr=(int)(c&31)-r,dg=(int)((c>>5)&31)-g,db=(int)((c>>10)&31)-b;
-  unsigned d=dr*dr+dg*dg+db*db;if(d<best){best=d;result=i;}
- }
- return result;
+ unsigned c=fixed_ui_base(color),r=(c&31)*scale/8,g=((c>>5)&31)*scale/8,b=((c>>10)&31)*scale/8;
+ return fixed_ui_ink((r>31?31:r)|((g>31?31:g)<<5)|((b>31?31:b)<<10));
 }
 /* Cold dialogue composition uses Thumb to keep the 32 MiB ROM budget. */
 static UI_FN __attribute__((target("thumb"),minsize)) void dialogue_canvas(const DialogueLine *lines,unsigned count){

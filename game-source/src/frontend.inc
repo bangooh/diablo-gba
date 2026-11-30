@@ -15,7 +15,7 @@ static UI_FN void front_sound_start(void){
  R32(0x040000bc)=(uint32_t)asset_front_audio;R32(0x040000c0)=0x040000a0;R32(0x040000c4)=0xb6400004;
  R16(0x04000104)=FRONT_OPENING_AUDIO_TIMER_RELOAD;R16(0x04000106)=0x80;
 }
-static UI_FN void front_palette(const uint8_t *p){lz_decode(p,base_palette,512);dma(base_palette,(void*)0x05000000,512);}
+static UI_FN void front_palette(const uint8_t *p){lz_decode(p,base_palette,512);for(unsigned i=0;i<256;i++)R16(0x05000000+i*2)=p==asset_front_palette?brightness_ui_color(base_palette[i]):base_palette[i];}
 static UI_FN void front_present(unsigned *page){
  lighting_hardware_stop();
  unsigned next=*page^1;dma(town_map,(void*)(0x06000000+next*0xa000),38400);
@@ -43,6 +43,7 @@ static UI_FN void front_text_at(int center,int y,const char *text,unsigned color
 static UI_FN void front_exit_notice(void){
  uint16_t palette[256];
  lz_decode(asset_front_palette,palette,sizeof(palette));
+ for(unsigned i=0;i<256;i++)palette[i]=brightness_ui_color(palette[i]);
  front_draw_text(120,76,"PLEASE WAIT",254,palette);
 }
 static UI_FN void front_text(int y,const char *text,unsigned color){front_text_at(120,y,text,color);}
@@ -274,7 +275,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) unsigned frontend_run(int 
 static UI_FN void frontend_enter(unsigned *animation,int opening){
  /* Restore personal settings once at cold boot, including before NEW GAME
   * keeps/replaces a hero. Returning to the title retains live option edits. */
- if(opening&&save_read()){gamma_level=save_buffer.gamma;options_volume_apply(save_buffer.metadata_padding);dpad_rotation=options_dpad_unpack(save_buffer.metadata_padding3);map_layout_set(options_map_unpack(save_buffer.metadata_padding3));}
+ if(opening&&save_read()){brightness_level=options_brightness_unpack(save_buffer.metadata_padding3);options_volume_apply(save_buffer.metadata_padding);dpad_rotation=options_dpad_unpack(save_buffer.metadata_padding3);map_layout_set(options_map_unpack(save_buffer.metadata_padding3));}
  retry_frontend:
  audio_stop();unsigned action=frontend_run(opening);audio_stop();front_sound_stop();
  if(action==100){coop_enter();*animation=0;return;}
@@ -283,7 +284,7 @@ static UI_FN void frontend_enter(unsigned *animation,int opening){
  Motion player;int restore=action==2&&valid;
  if(restore){
   if(!save_restore(&game)){opening=0;goto retry_frontend;}
-  gamma_level=save_buffer.gamma;*animation=save_buffer.animation;player=save_buffer.player;
+  brightness_level=options_brightness_unpack(save_buffer.metadata_padding3);*animation=save_buffer.animation;player=save_buffer.player;
   game_ai_reset();
   game_unique_restore(&game);
  }else{

@@ -9,7 +9,7 @@ static UI_FN void actor_palette_reset(void){
  actor_palette_state_reset(&actor_palettes);
  actor_palette_hw_actors=actor_palette_cpu_actors=0;
 }
-/* apply_gamma first restores all ordinary banks. Current assignments only
+/* apply_brightness first restores all ordinary banks. Current assignments only
  * refer to ordinary source banks, so reading hardware preserves exact gamma
  * rounding without another color workspace or per-actor RGB calculation. */
 static UI_FN void actor_palette_refresh(void){
@@ -63,7 +63,7 @@ static UI_FN int actor_palette_pending(void){return actor_palette_state_pending(
  * source banks first; they may have been dark duplicates in the last draw. */
 static UI_FN void actor_palette_commit(void){
  for(unsigned b=0;b<16;b++)if(actor_palettes.current[b]!=actor_palettes.next[b]&&actor_palettes.current[b]>=16){
-  for(unsigned i=1;i<16;i++)R16(0x05000200+b*32+i*2)=actor_palette_gamma(base_palette[256+b*16+i],gamma_level);
+  for(unsigned i=1;i<16;i++)R16(0x05000200+b*32+i*2)=brightness_color(base_palette[256+b*16+i],brightness_level);
   actor_palette_bank_uploads++;
  }
  for(unsigned b=0;b<16;b++)if(actor_palettes.current[b]!=actor_palettes.next[b]){

@@ -73,3 +73,45 @@ __aeabi_idivmod:
     pop {lr}
     bx lr
 .size __aeabi_idivmod, .-__aeabi_idivmod
+
+/* Relocatable Thumb byte-program leaf; all literal references are internal. */
+.section .text.ui,"ax",%progbits
+.balign 4
+.thumb
+.global flash_ram_begin
+.global flash_ram_end
+flash_ram_begin:
+ push {r4,r5,r6,lr}
+ movs r6,r3
+ ldr r3,1f
+ movs r4,#170
+ strb r4,[r3]
+ ldr r5,2f
+ movs r4,#85
+ strb r4,[r5]
+ movs r4,#160
+ strb r4,[r3]
+ strb r1,[r0]
+ cmp r6,#0
+ beq 4f
+3:
+ subs r6,#1
+ bne 3b
+4:
+ ldrb r4,[r0]
+ cmp r4,r1
+ beq 5f
+ subs r2,#1
+ bne 4b
+ movs r0,#0
+ b 6f
+5:
+ movs r0,#1
+6:
+ pop {r4,r5,r6}
+ pop {r3}
+ bx r3
+.balign 4
+1: .word 0x0e005555
+2: .word 0x0e002aaa
+flash_ram_end:

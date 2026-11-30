@@ -20,6 +20,7 @@ static UI_FN unsigned spellbook_choice(unsigned spell){
 static UI_FN unsigned quick_ink(unsigned color){
  unsigned best=~0u,at=0;
  for(unsigned i=0;i<256;i++){
+  if(fixed_ui_remap[!!game.area][i]!=i)continue;
   if(!game.area&&i&&!bg_static_index(i))continue;
   unsigned c=base_palette[i];int r=(int)(c&31)-(int)(color&31),g=(int)((c>>5)&31)-(int)((color>>5)&31),b=(int)(c>>10)-(int)(color>>10);
   unsigned d=r*r+g*g+b*b;if(d<best){best=d;at=i;}
@@ -138,7 +139,7 @@ static UI_FN __attribute__((minsize)) void spellbook_detail(unsigned choice,char
 }
 static UI_FN __attribute__((target("thumb"),minsize)) void quick_canvas_draw(unsigned book){
  if(quick_painted==quick_mode&&quick_painted_notice==quick_notice)return;
- lighting_hardware_stop();map_pending=0;hud_font_mode(0);quick_style();
+ fixed_ui_canvas_palette();lighting_hardware_stop();map_pending=0;hud_font_mode(0);quick_style();
  unsigned white=hud_color_index(HUD_WHITE),gold=hud_color_index(HUD_GOLD),gray=quick_ink(12|(12<<5)|(12<<10)),edge=quick_ink(6|(5<<5)|(3<<10)),action=quick_shades[3][0];
  uint8_t choices[7]={0};const uint8_t (*lut)[16]=spellbook_icon_lut[!game.area];char details[7][64];
  if(book==1){
@@ -172,7 +173,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) void quick_canvas_draw(uns
     const uint8_t *icon=(const uint8_t*)spell_flat_icons[key&255];
     for(unsigned yy=0;yy<14;yy++)for(unsigned xx=0;xx<14;xx++){
      unsigned sx=xx*24/14,sy=yy*24/14,at=(sy/8)*96+(sx/8)*32+(sy&7)*4+(sx&7)/2,c=(icon[at]>>((sx&1)*4))&15;
-     if(c)dialogue_pixel(pixels,17+xx,y+1+yy,top,lut[type][c]);
+     if(c)dialogue_pixel(pixels,17+xx,y+1+yy,top,fixed_ui_remap[!!game.area][lut[type][c]]);
     }
     if(i==spellbook_row)quick_rect(pixels,top,15,y,215,16,gold,1);
     static const char *skills[]={"Item Repair","Trap Disarm","Staff Recharge"};

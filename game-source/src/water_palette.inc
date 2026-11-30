@@ -9,11 +9,7 @@ static UI_FN void water_palette_apply(unsigned state){
   unsigned i=bg_water_slots[n],c=bg_water_color(state,n);
   if(base_palette[i]==c)continue;
   base_palette[i]=(uint16_t)c;
-  unsigned out=0;
-  for(unsigned shift=0;shift<15;shift+=5){
-   unsigned v=((c>>shift)&31)*(8+gamma_level)/10;
-   if(v>31)v=31;out|=v<<shift;
-  }
+  unsigned out=brightness_color(c,brightness_level);
   R16(0x05000000+i*2)=(uint16_t)out;water_palette_writes++;
  }
 }

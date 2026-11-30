@@ -20,7 +20,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) void death_red_back(void){
  if(count<16)return;
  for(unsigned i=0;i<16;i++){
   unsigned c=i?palette[223+i]:0,out=0;
-  for(unsigned shift=0;shift<15;shift+=5){unsigned v=((c>>shift)&31)*(8+gamma_level)/10;out|=(v>31?31:v)<<shift;}
+  out=brightness_color(c,brightness_level);
   R16(0x05000000+slots[i]*2)=out;
  }
  if(!death_red_ready){
@@ -47,7 +47,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) void death_red_back(void){
   for(unsigned i=1;i<16;i++){
    unsigned c=base_palette[256+sourcebank*16+i],index=death_source_index(c,palette);
    if(region!=3||index>=32)c=palette[death_red_translation[index]];
-   unsigned out=0;for(unsigned shift=0;shift<15;shift+=5){unsigned v=((c>>shift)&31)*(8+gamma_level)/10;out|=(v>31?31:v)<<shift;}
+   unsigned out=0;out=brightness_color(c,brightness_level);
    R16(0x05000200+bank*32+i*2)=out;
   }
  }

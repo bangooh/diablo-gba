@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/publish-source-releases.yml'
-      - 'docs/RELEASE-0.9.7.7.md'
+      - 'docs/RELEASE-0.9.7.8.md'
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,7 +53,12 @@ jobs:
             gh release create v0.9.7.6 --target 4ef7ea1eb058f1499fec77e45367fcb88531575c --title 'Diablo GBA 0.9.7.6' --notes-file docs/RELEASE-0.9.7.6.md --latest=false
           fi
           if ! gh release view v0.9.7.7 >/dev/null 2>&1; then
-            gh release create v0.9.7.7 --target "$RELEASE_SHA" --title 'Diablo GBA 0.9.7.7' --notes-file docs/RELEASE-0.9.7.7.md --latest
+            gh release create v0.9.7.7 --target 14946bb625e87de53ea3d177ae7cc1b7f5e3d9bf --title 'Diablo GBA 0.9.7.7' --notes-file docs/RELEASE-0.9.7.7.md --latest=false
           else
             gh release edit v0.9.7.7 --notes-file docs/RELEASE-0.9.7.7.md
+          fi
+          if ! gh release view v0.9.7.8 >/dev/null 2>&1; then
+            gh release create v0.9.7.8 --target "$RELEASE_SHA" --title 'Diablo GBA 0.9.7.8' --notes-file docs/RELEASE-0.9.7.8.md --latest
+          else
+            gh release edit v0.9.7.8 --notes-file docs/RELEASE-0.9.7.8.md
           fi

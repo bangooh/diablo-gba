@@ -1,4 +1,12 @@
-# Diablo GBA 0.9.7.7 source distribution — English / Korean
+# Diablo GBA 0.9.7.8 source distribution — English / Korean
+
+## Version 0.9.7.8
+
+Five brightness presets and fixed UI colors, original fast maps, and the
+Standard RAM byte-write save fix. Diagnostic screens and probes are removed.
+See [changes, build validation and hardware retest limits](docs/RELEASE-0.9.7.8.md).
+
+밝기 5단계·고정 UI 색상·기존 고속 지도와 Standard 저장 수정이 포함됩니다. 진단 화면과 진단용 검사는 제거했습니다. 이 배포본의 실기 저장·재부팅 재검증은 아직 수행하지 않았습니다.
 
 ## Version 0.9.7.7
 

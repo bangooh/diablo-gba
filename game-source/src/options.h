@@ -3,20 +3,28 @@
 #include "audio.h"
 #include "game.h"
 
-/* Keep the first ten brightness settings and the neutral default unchanged.
- * New settings extend the same saturating RGB555 multiplier to twenty steps. */
+/* Retain the legacy gamma range solely to validate existing save metadata. */
 enum { OPTIONS_GAMMA_LEVELS=20, OPTIONS_VOLUME_TAG=0x534e4400u };
 /* The D-pad word stores the rotation in bits0-1 and the minimap layout in
- * bit2. Zero is the default Right corner map, so older saves load as Right. */
+ * bit2 and brightness in bits3-5. Legacy saves default to brightness 3. */
 enum { OPTIONS_DPAD_TAG=0x44504100u, OPTIONS_MAP_BIT=4u };
 enum { OPTIONS_MAP_RIGHT,OPTIONS_MAP_CENTER,OPTIONS_MAP_COUNT };
 static const char *const options_map_labels[]={"Right","Center"};
 enum { OPTIONS_DPAD_ORIGINAL,OPTIONS_DPAD_CCW,OPTIONS_DPAD_CW,OPTIONS_DPAD_COUNT };
 static const char *const options_dpad_labels[]={"Original","CCW-45degree","CW-45degree"};
-static inline unsigned options_dpad_valid(unsigned saved){return (saved&~7u)==OPTIONS_DPAD_TAG&&(saved&3u)<OPTIONS_DPAD_COUNT;}
+static inline unsigned options_dpad_valid(unsigned saved){return (saved&~63u)==OPTIONS_DPAD_TAG&&(saved&3u)<OPTIONS_DPAD_COUNT&&((saved>>3)&7u)<=5;}
 static inline unsigned options_dpad_pack(unsigned rotation,unsigned map_layout){return OPTIONS_DPAD_TAG|rotation|(map_layout==OPTIONS_MAP_CENTER?OPTIONS_MAP_BIT:0);}
 __attribute__((section(".text.ui"))) static inline unsigned options_dpad_unpack(unsigned saved){return options_dpad_valid(saved)?saved&3u:OPTIONS_DPAD_ORIGINAL;}
 __attribute__((section(".text.ui"))) static inline unsigned options_map_unpack(unsigned saved){return options_dpad_valid(saved)&&(saved&OPTIONS_MAP_BIT)?OPTIONS_MAP_CENTER:OPTIONS_MAP_RIGHT;}
+/* Bits3-5: 0 means a legacy save, 1..5 are explicit brightness presets.
+ * Keep the legacy gamma field neutral and preserve the save structure size. */
+static inline unsigned options_display_pack(unsigned rotation,unsigned map_layout,unsigned brightness){
+ return options_dpad_pack(rotation,map_layout)|((brightness>=1&&brightness<=5?brightness:3)<<3);
+}
+__attribute__((section(".text.ui"))) static inline unsigned options_brightness_unpack(unsigned saved){
+ unsigned value=(saved>>3)&7u;
+ return options_dpad_valid(saved)&&value?value:3;
+}
 /* Rotate screen directions, including diagonals, before gameplay or local
  * wire encoding. Never run this on UI navigation or packed item commands. */
 static __attribute__((section(".text.ui"),noinline)) unsigned options_dpad_keys(unsigned held,unsigned rotation){

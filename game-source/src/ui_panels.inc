@@ -6,6 +6,7 @@ extern const uint8_t asset_front_palette[];
 #include "../generated/ui127_cursor.h"
 static uint32_t panel_key;
 static UI_FN void panel_begin(uint8_t lut[32]){
+ fixed_ui_canvas_palette();
  lighting_hardware_stop();map_pending=0;frame_state&=~1u;hud_font_mode(0);quick_style();
  for(unsigned i=0;i<32;i++)lut[i]=(uint8_t)quick_ink(ui127_palette[i]);
  R16(0x04000000)&=~0x1000u;for(unsigned i=0;i<128;i++)R16(0x07000000+i*8)=0x0200;
@@ -29,7 +30,7 @@ static UI_FN void panel_center(uint8_t *p,unsigned top,unsigned y,const char *te
 /* Same 10x10 eight-frame artwork as the frontend, mapped to the live palette. */
 static UI_FN void panel_cursor(unsigned y,unsigned frame,unsigned left,unsigned right){
  uint16_t palette[16];
- for(unsigned i=0;i<16;i++){unsigned v=panel_cursor_palette[i],out=0;for(unsigned shift=0;shift<15;shift+=5){unsigned c=((v>>shift)&31)*(8+gamma_level)/10;out|=(c>31?31:c)<<shift;}palette[i]=(uint16_t)out;}
+ for(unsigned i=0;i<16;i++){unsigned v=panel_cursor_palette[i],out=0;out=inventory_art_active==2?brightness_ui_color(v):brightness_color(v,brightness_level);palette[i]=(uint16_t)out;}
  dma(palette,(void*)(0x05000200+15*32),32);dma(panel_cursor_tiles[frame&7],(void*)0x06010000,128);
  R16(0x07000000)=y;R16(0x07000002)=left|0x4000;R16(0x07000004)=15<<12;
  R16(0x07000008)=y;R16(0x0700000a)=right|0x4000;R16(0x0700000c)=15<<12;
@@ -49,7 +50,7 @@ static UI_FN void menu_cursor(unsigned frame){
  * never overwrite hero graphics or any live palette bank for this overlay. */
 static UI_FN __attribute__((minsize)) void death_cursor_prepare(void){
  for(unsigned c=0;c<16;c++){
-  unsigned target=actor_palette_gamma(panel_cursor_palette[c],gamma_level),best=~0u,at=1;
+  unsigned target=brightness_color(panel_cursor_palette[c],brightness_level),best=~0u,at=1;
   for(unsigned i=1;i<256;i++){
    unsigned rgb=R16(0x05000200+i*2);int r=(int)(rgb&31)-(int)(target&31),g=(int)((rgb>>5)&31)-(int)((target>>5)&31),b=(int)(rgb>>10)-(int)(target>>10);
    unsigned d=r*r+g*g+b*b;if(d<best){best=d;at=i;}
@@ -71,13 +72,13 @@ static UI_FN __attribute__((minsize)) void death_menu_cursor(void){
  * disabling the frozen world. Never borrow terrain or live actor graphics. */
 static UI_FN unsigned death_text_tile(unsigned n){return n<87?265+n:n<109?133+n-87:163+n-109;}
 static UI_FN __attribute__((target("thumb"),minsize)) void death_menu_draw(void){
- unsigned key=0xd0000000u|menu_mode|(confirm_action<<8)|(gamma_level<<16)|(audio_music_volume<<12)|(audio_effects_volume<<21)|(dpad_rotation<<25)|((unsigned)map_layout<<27);
+ unsigned key=0xd0000000u|menu_mode|(confirm_action<<8)|(brightness_level<<16)|(audio_music_volume<<12)|(audio_effects_volume<<21)|(dpad_rotation<<25)|((unsigned)map_layout<<27);
  if(death_red_ready&&panel_key==key){death_menu_cursor();return;}
  if(menu_mode==1&&!menu_choice)menu_choice=1;
  info_stream_stop();lighting_hardware_stop();map_pending=0;map_init=1;frame_state&=~1u;
  /* BG2 must stay off: its streamed dictionary becomes the menu overlay. */
  R16(0x04000000)&=(uint16_t)~0x2c00u;
- death_red_back();death_cursor_prepare();quick_style();
+ death_red_back();fixed_ui_palette();death_cursor_prepare();quick_style();
  uint8_t *tiles=(uint8_t*)load_buffer+2048;uint16_t *map=(uint16_t*)((uint8_t*)load_buffer+10240);
  for(unsigned i=0;i<640;i++)map[i]=128;
  for(unsigned y=16;y<20;y++)for(unsigned x=0;x<30;x++)if(x<4||x>=26)map[y*32+x]=129+(y-16)*30+x;
@@ -90,11 +91,11 @@ static UI_FN __attribute__((target("thumb"),minsize)) void death_menu_draw(void)
    const char *coop_items[]={"Save Game","Options","Restart at dungeon entrance","Save and leave"};
    for(unsigned i=0;i<(coop_active?4u:5u);i++)panel_center(p,top,40+i*16,coop_active?coop_items[i]:items[i],i? action:gray,0);
   }else if(menu_mode==2){
-   const char *items[]={"Music","Sound","Gamma","D-pad Rotation","Minimap","Previous Menu"};unsigned levels[]={audio_music_volume,audio_effects_volume,gamma_level+1};
+   const char *items[]={"Music","Sound","Brightness","D-pad Rotation","Minimap","Previous Menu"};unsigned levels[]={audio_music_volume,audio_effects_volume,brightness_level};
    for(unsigned i=0;i<6;i++){
     unsigned y=46+i*15;
     quick_text(p,top,39,y,items[i],action,0);
-    if(i<3){char value[12],*end=!i&&!audio_music_enabled?quick_append(value,"Off"):quick_append(quick_number(value,levels[i]),i==2?"/20":"/10");*end=0;quick_text(p,top,181,y,value,gold,0);}
+    if(i<3){char value[12],*end=!i&&!audio_music_enabled?quick_append(value,"Off"):quick_append(quick_number(value,levels[i]),i==2?"/5":"/10");*end=0;quick_text(p,top,181,y,value,gold,0);}
     else if(i<5){const char *label=i==3?options_dpad_labels[dpad_rotation]:options_map_labels[map_layout];quick_text(p,top,210-quick_text_width(label,1),y+1,label,gold,1);}
    }
   }else if(menu_mode==15){
@@ -130,7 +131,7 @@ static UI_FN __attribute__((minsize)) void menu_canvas_draw(void){
   status_draw(&h,menu_choice,0);panel_key=key;return;
  }
  unsigned frame=(audio_game_clock()/1640)&7;
- uint32_t key=menu_mode|(audio_music_volume<<12)|(audio_effects_volume<<16)|(gamma_level<<20)|(dpad_rotation<<25)|((uint32_t)map_layout<<27)|(game.hp<=0?1u<<28:0);
+ uint32_t key=menu_mode|(audio_music_volume<<12)|(audio_effects_volume<<16)|(brightness_level<<20)|(dpad_rotation<<25)|((uint32_t)map_layout<<27)|(game.hp<=0?1u<<28:0);
  if(inventory_art_active==2&&panel_key==key){menu_cursor(frame);return;}
  if(menu_mode==1&&game.hp<=0&&!menu_choice)menu_choice=1;
  uint8_t lut[32];panel_begin(lut);
@@ -149,12 +150,12 @@ static UI_FN __attribute__((minsize)) void menu_canvas_draw(void){
    quick_text(p,top,16,144,"Select: quick spell",white,1);quick_text(p,top,128,144,"Start: menu shortcut",white,1);
 
   }else if(menu_mode==2){
-   const char *items[]={"Music","Sound","Gamma","D-pad Rotation","Minimap","Previous Menu"};
-   unsigned levels[]={audio_music_volume,audio_effects_volume,gamma_level+1};
+   const char *items[]={"Music","Sound","Brightness","D-pad Rotation","Minimap","Previous Menu"};
+   unsigned levels[]={audio_music_volume,audio_effects_volume,brightness_level};
    for(unsigned i=0;i<6;i++){
     unsigned y=46+i*15;
     quick_text(p,top,39,y,items[i],action,0);
-    if(i<3){char value[12],*end=!i&&!audio_music_enabled?quick_append(value,"Off"):quick_append(quick_number(value,levels[i]),i==2?"/20":"/10");*end=0;quick_text(p,top,181,y,value,gold,0);}
+    if(i<3){char value[12],*end=!i&&!audio_music_enabled?quick_append(value,"Off"):quick_append(quick_number(value,levels[i]),i==2?"/5":"/10");*end=0;quick_text(p,top,181,y,value,gold,0);}
     else if(i<5){const char *label=i==3?options_dpad_labels[dpad_rotation]:options_map_labels[map_layout];quick_text(p,top,210-quick_text_width(label,1),y+1,label,gold,1);}
    }
 

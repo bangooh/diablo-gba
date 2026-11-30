@@ -50,7 +50,7 @@ static UI_FN void inventory_release(void){
  if(!inventory_art_active)return;
  R16(0x04000000)=0;frame_state&=~1u;
  effect_tiles_invalidate();
- apply_gamma();R16(0x0400000a)=0x1b88;
+ apply_brightness();R16(0x0400000a)=0x1b88;
  for(unsigned i=0;i<(inventory_art_active==2?NPC_CANVAS_TILES:323);i++)terrain_invalidate(i);
  for(unsigned i=0;i<128;i++)if(i<4||i>=14){oam[i*4]=0x0200;R16(0x07000000+i*8)=0x0200;}
  ++crowd_mask_epoch;for(unsigned i=0;i<13;i++){last_frame[i]=-1;last_asset[i]=0;d_raw_base[i]=0;}
