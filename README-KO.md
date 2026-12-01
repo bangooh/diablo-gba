@@ -4,9 +4,9 @@
 
 Five brightness presets and fixed UI colors, original fast maps, and the
 Standard RAM byte-write save fix. Diagnostic screens and probes are removed.
-See [changes, build validation and hardware retest limits](docs/RELEASE-0.9.7.8.md).
+See [changes and validation results](docs/RELEASE-0.9.7.8.md).
 
-밝기 5단계·고정 UI 색상·기존 고속 지도와 Standard 저장 수정이 포함됩니다. 진단 화면과 진단용 검사는 제거했습니다. 이 배포본의 실기 저장·재부팅 재검증은 아직 수행하지 않았습니다.
+밝기 5단계·고정 UI 색상·기존 고속 지도와 Standard 저장 수정이 포함됩니다. 진단 화면과 진단용 검사는 제거했습니다. 사용자가 EZ-FLASH Omega DE의 Flash 128K 설정에서 실기 검증을 완료했다고 확인했습니다(2026-12-01).
 
 ## Version 0.9.7.7
 
@@ -101,8 +101,9 @@ Standard and EZ4 ROM builds, and Standard-ROM checks in mGBA: creating a fresh
 hero, entering town and floor 1, saving 128KB, loading in a fresh run, and loading
 floors 5 and 16.
 
-An independent unattended clean build, GOG MPQ generation, physical GBA/EZ4
-cartridge/link-cable tests remain unverified. These integration tests were not
+For 0.9.7.8, the user confirmed hardware validation on EZ-FLASH Omega DE
+with Flash 128K on 2026-12-01. An independent unattended clean build, GOG MPQ
+generation, and EZ4/link-cable tests are not covered by that confirmation. These integration tests were not
 rerun during repository cleanup.
 
 Asset-free checks:
@@ -125,7 +126,7 @@ Public repository: https://github.com/bangooh/diablo-gba
 
 ## Korean / 한국어
 
-### Diablo GBA 0.9.7.7 소스 배포본
+### Diablo GBA 0.9.7.8 소스 배포본
 
 Bangoo의 비공식 팬 프로젝트입니다. Devilution과 DevilutionX를 참고한
 C 기반 GBA 전용 엔진이며 Blizzard 또는 Nintendo의 공식 제품이 아닙니다.
@@ -134,6 +135,16 @@ DevilutionX와 team Mupung에 특별히 감사드립니다.
 게임 코드, MPQ 변환 도구, 출처가 표시된 기존 3×5·5×5·7×7 폰트 입력을
 포함합니다. 게임 이미지·음원·영상·MPQ·ROM·세이브는 포함하지 않습니다.
 7×7 폰트는 8×8 셀에 저장됩니다. 폰트의 기존 출처 고지는 유지합니다.
+
+### A 방식 저장 코드와 채택 이유
+
+A 방식은 저장 오류를 조사할 때 사용한 `RAM Test A`의 이름입니다. EZ-FLASH의 하드웨어 Mode A 스위치나 새로운 세이브 파일 형식을 뜻하지 않습니다.
+
+기존에는 플래시에 1바이트를 기록하는 코드가 ROM에서 실행됐습니다. A 방식은 짧은 쓰기 루틴을 GBA 내부 RAM으로 복사하고, 각 바이트의 쓰기 명령과 완료 확인을 RAM에서 실행합니다. 이 구간에서는 인터럽트를 잠시 차단한 뒤 이전 상태로 복원합니다. 실제 저장 데이터는 계속 카트리지의 Flash 128KB에 기록합니다.
+
+EZ-FLASH Omega DE에서 보고된 저장 실패를 개선하기 위해, 쓰기 도중의 ROM 명령어 읽기와 인터럽트 개입을 줄이는 방법으로 채택했습니다. RAM Test A의 실기 테스트 결과를 바탕으로 Standard 빌드에 포함했습니다. 사용자는 2026-12-01에 실기 검증 완료를 확인했습니다. 이 설계 설명이 과거 모든 오류의 원인을 하나로 확정한다는 뜻은 아닙니다.
+
+세이브 구조, 체크섬 검사, 두 저장 뱅크를 번갈아 사용하는 방식은 유지합니다. 배포본에서는 진단 화면만이 아니라 진단 전용 추가 검사도 제거했습니다. EZ4 빌드는 기존 카트리지 전용 저장 코드를 사용합니다.
 
 ### 버전 0.9.7.7
 
@@ -215,8 +226,9 @@ python scripts/regenerate_complete.py --mpq /private/DIABDAT.MPQ --output /priva
 일반용 mGBA 새 캐릭터 생성·마을·1층 진입·128KB 저장·새 실행 불러오기,
 5층·16층 로드를 확인했습니다.
 
-독립 환경에서의 무인 클린 빌드, GOG MPQ, 실기·EZ4 카트리지·링크 케이블은
-아직 검증되지 않았습니다. 이번 저장소 정리에서 통합 검증을 다시 실행하지는 않았습니다.
+0.9.7.8은 사용자가 EZ-FLASH Omega DE / Flash 128K에서 실기 검증 완료를
+확인했습니다(2026-12-01). 이 확인에 독립 환경 무인 클린 빌드, GOG MPQ,
+EZ4 카트리지·링크 케이블 검증은 포함하지 않습니다. 이번 저장소 정리에서 통합 검증을 다시 실행하지는 않았습니다.
 
 자산 없는 검사는 다음과 같습니다.
 
