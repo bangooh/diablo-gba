@@ -1,24 +1,8 @@
 # Diablo GBA 0.9.7.8 source distribution — English / Korean
 
-## Version 0.9.7.8
-
-Five brightness presets and fixed UI colors, original fast maps, and the
-Standard RAM byte-write save fix. Diagnostic screens and probes are removed.
-See [changes and validation results](docs/RELEASE-0.9.7.8.md).
-
-밝기 5단계·고정 UI 색상·기존 고속 지도와 Standard 저장 수정이 포함됩니다. 진단 화면과 진단용 검사는 제거했습니다. 사용자가 EZ-FLASH Omega DE의 Flash 128K 설정에서 실기 검증을 완료했다고 확인했습니다(2026-12-01).
-
-## Version 0.9.7.7
-
-Move the corner minimap diagonally on diagonal steps, and target enemies as
-far below the hero as above.
-See [changes and validation limits](docs/RELEASE-0.9.7.7.md).
-Previous [0.9.7.6 diagonal wobble and minimap label](docs/RELEASE-0.9.7.6.md).
-
-
-
-
 ## English
+
+### Introduction
 
 This is an unofficial fan project by Bangoo: a C-based GBA-specific engine
 developed with reference to Devilution and DevilutionX. It is not an official
@@ -29,53 +13,61 @@ The package includes game code, MPQ conversion tools and existing attributed
 are not included. The 7×7 font is stored in 8×8 cells. Existing font attribution
 notices are preserved.
 
-### Version 0.9.7.7
+### Version history
+
+#### 0.9.7.8
+
+Five brightness presets and fixed UI colors, original fast maps, and the
+Standard RAM byte-write save fix. Diagnostic screens and probes are removed.
+See [changes and validation results](docs/RELEASE-0.9.7.8.md).
+
+#### 0.9.7.7
 
 The corner minimap moves diagonally on diagonal steps, and enemies below the
 hero can be targeted as far away as enemies above.
 See [changes and validation limits](docs/RELEASE-0.9.7.7.md).
 
-### Version 0.9.7.6
+#### 0.9.7.6
 
 Diagonal walking no longer wobbles, and the LEVEL/DIFFICULTY label uses the
 minimap's colour and shows only while the minimap is on.
 See [changes and validation limits](docs/RELEASE-0.9.7.6.md).
 
-### Version 0.9.7.5
+#### 0.9.7.5
 
 A 64×64 corner minimap (Options > Minimap: Right, default, or Center), a
 coloured ending movie, an animated epilogue and the 75% wall stipple on
 floors 1–4 restored.
 See [changes and validation limits](docs/RELEASE-0.9.7.5.md).
 
-### Version 0.9.7.4
+#### 0.9.7.4
 
 Wall faces in front of thick wall mass are no longer stippled.
 See [fixes and validation limits](docs/RELEASE-0.9.7.4.md).
 
-### Version 0.9.7.3
+#### 0.9.7.3
 
 CPU rogue shots without a target and CPU party step stutter fixed.
 See [fixes and validation limits](docs/RELEASE-0.9.7.3.md).
 
-### Version 0.9.7.2
+#### 0.9.7.2
 
 Complete MPQ generation from the public tree restored; hero corruption on
 monster death fixed; lighter minimap and floor-list work.
 See [fixes and validation limits](docs/RELEASE-0.9.7.2.md).
 
-### Version 0.9.7.1
+#### 0.9.7.1
 
 Monster continuous spell damage and Balrog timing corrected; lightning-resistance
 row restored; new-game quest seeds varied.
 See [fixes and validation limits](docs/RELEASE-0.9.7.1.md).
 
-### Version 0.9.7
+#### 0.9.7
 
 Renderer/VBlank optimization, menu sounds, co-op motion interpolation and co-op
 music restored. See [changes and validation](docs/RELEASE-0.9.7.md).
 
-### Version 0.9.6
+#### 0.9.6
 
 Thumb/O2 simulation optimization; existing offline CPU-party support retained.
 See [changes and validation](docs/RELEASE-0.9.6.md).
@@ -126,7 +118,7 @@ Public repository: https://github.com/bangooh/diablo-gba
 
 ## Korean / 한국어
 
-### Diablo GBA 0.9.7.8 소스 배포본
+### 소개
 
 Bangoo의 비공식 팬 프로젝트입니다. Devilution과 DevilutionX를 참고한
 C 기반 GBA 전용 엔진이며 Blizzard 또는 Nintendo의 공식 제품이 아닙니다.
@@ -136,7 +128,13 @@ DevilutionX와 team Mupung에 특별히 감사드립니다.
 포함합니다. 게임 이미지·음원·영상·MPQ·ROM·세이브는 포함하지 않습니다.
 7×7 폰트는 8×8 셀에 저장됩니다. 폰트의 기존 출처 고지는 유지합니다.
 
-### A 방식 저장 코드와 채택 이유
+### 버전별 변경 내용
+
+#### 0.9.7.8
+
+밝기 5단계·고정 UI 색상·기존 고속 지도와 Standard 저장 수정이 포함됩니다. 진단 화면과 진단용 검사는 제거했습니다. 사용자가 EZ-FLASH Omega DE의 Flash 128K 설정에서 실기 검증을 완료했다고 확인했습니다(2026-12-01).
+
+##### A 방식 저장 코드와 채택 이유
 
 A 방식은 저장 오류를 조사할 때 사용한 `RAM Test A`의 이름입니다. EZ-FLASH의 하드웨어 Mode A 스위치나 새로운 세이브 파일 형식을 뜻하지 않습니다.
 
@@ -146,21 +144,21 @@ EZ-FLASH Omega DE에서 보고된 저장 실패를 개선하기 위해, 쓰기 �
 
 세이브 구조, 체크섬 검사, 두 저장 뱅크를 번갈아 사용하는 방식은 유지합니다. 배포본에서는 진단 화면만이 아니라 진단 전용 추가 검사도 제거했습니다. EZ4 빌드는 기존 카트리지 전용 저장 코드를 사용합니다.
 
-### 버전 0.9.7.7
+#### 0.9.7.7
 
 대각선으로 걸을 때 오른쪽 위 미니맵이 가로·세로로 번갈아 계단처럼 움직이던 문제를
 고쳤습니다. 화면 아래쪽(6시 방향) 적을 위쪽 적과 같은 거리에서 타겟팅할 수
 있습니다.
 수정 내용과 검증 범위는 [변경 기록](docs/RELEASE-0.9.7.7.md)을 참고하세요.
 
-### 버전 0.9.7.6
+#### 0.9.7.6
 
 대각선으로 걸을 때 화면이 위아래로 떨리던 문제를 고쳤습니다. 왼쪽 위
 LEVEL/DIFFICULTY 표시를 미니맵 선과 같은 색으로 바꾸고, 미니맵을 켰을 때만
 보이게 했습니다.
 수정 내용과 검증 범위는 [변경 기록](docs/RELEASE-0.9.7.6.md)을 참고하세요.
 
-### 버전 0.9.7.5
+#### 0.9.7.5
 
 오른쪽 위에 64×64 코너 미니맵을 추가했습니다. 옵션 > Minimap에서 Right(새 기본값)와
 Center(기존 전체 화면 지도)를 고를 수 있습니다. 엔딩 영상을 장면마다 원본 색으로
@@ -168,19 +166,19 @@ Center(기존 전체 화면 지도)를 고를 수 있습니다. 엔딩 영상을
 가림 벽을 0.9.7과 같은 75% 무늬로 되돌렸습니다.
 수정 내용과 검증 범위는 [변경 기록](docs/RELEASE-0.9.7.5.md)을 참고하세요.
 
-### 버전 0.9.7.4
+#### 0.9.7.4
 
 두꺼운 벽 덩어리 너머에 다른 통로가 있다는 이유만으로, 플레이어가 뒤로 갈 수
 없는 앞쪽 벽면까지 반투명하게 그려지던 문제를 모든 층에서 고쳤습니다.
 수정 내용과 검증 범위는 [변경 기록](docs/RELEASE-0.9.7.4.md)을 참고하세요.
 
-### 버전 0.9.7.3
+#### 0.9.7.3
 
 CPU 파티의 로그가 대상 없이 엉뚱한 방향으로 화살을 쏘던 문제와, CPU 파티원이
 걸을 때마다 잠깐씩 멈춰 서는 모습이 보이던 문제를 고쳤습니다.
 수정 내용과 검증 범위는 [변경 기록](docs/RELEASE-0.9.7.3.md)을 참고하세요.
 
-### 버전 0.9.7.2
+#### 0.9.7.2
 
 공개 저장소만으로 MPQ 전체 생성이 가능하도록 누락된 도구와 호스트 빌드
 문제를 고쳤습니다. 새로 생성한 빌드에서 몬스터가 죽을 때마다 캐릭터
@@ -188,20 +186,20 @@ CPU 파티의 로그가 대상 없이 엉뚱한 방향으로 화살을 쏘던 �
 줄였습니다. 측정 결과와 검증 범위는 [변경 기록](docs/RELEASE-0.9.7.2.md)을
 참고하세요.
 
-### 버전 0.9.7.1
+#### 0.9.7.1
 
 몬스터 번개·화염·산성 지속 피해를 원작의 1/64 HP 단위로 바로잡고, 발록 계열
 특수 공격 타이밍을 복원했습니다. 캐릭터 화면에서 빠져 있던 번개 저항 줄을
 되살리고, 새 게임의 퀘스트 시드가 더 다양하게 나오도록 했습니다.
 수정 내용과 검증 범위는 [변경 기록](docs/RELEASE-0.9.7.1.md)을 참고하세요.
 
-### 버전 0.9.7
+#### 0.9.7
 
 렌더링·VBlank 최적화, 메뉴 효과음, 협동 이동 보간과 BGM 복원을 포함합니다.
 사용자 실기·링크 플레이 검증을 완료했습니다.
 측정 결과와 검증 범위는 [변경 기록](docs/RELEASE-0.9.7.md)을 참고하세요.
 
-### 버전 0.9.6
+#### 0.9.6
 
 시뮬레이션 코드의 Thumb/O2 최적화를 적용했습니다. 혼자 클라이언트로
 인식돼도 R로 CPU 파티를 시작하는 기존 수정은 유지합니다.
