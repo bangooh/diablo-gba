@@ -1,20 +1,6 @@
 # Diablo GBA — source distribution (0.9.7.8)
 
-## Version 0.9.7.8
-
-Five brightness presets and fixed UI colors, original fast maps, and the
-Standard RAM byte-write save fix. Diagnostic screens and probes are removed.
-See [changes, RAM Test A explanation and validation results](docs/RELEASE-0.9.7.8.md).
-
-## Version 0.9.7.7
-
-Move the corner minimap diagonally on diagonal steps, and target enemies as
-far below the hero as above.
-See [changes and validation limits](docs/RELEASE-0.9.7.7.md).
-Previous [0.9.7.6 diagonal wobble and minimap label](docs/RELEASE-0.9.7.6.md).
-
-
-
+## Introduction
 
 A C-based GBA-specific engine developed with reference to Devilution and
 DevilutionX. Unofficial fan project by Bangoo; not affiliated with Blizzard
@@ -25,51 +11,65 @@ scripts, and approved custom font inputs with their existing attribution.
 Game artwork, sound, music, videos, ROMs and save fixtures are not included.
 Repository: https://github.com/bangooh/diablo-gba
 
-## Version 0.9.7.6
+## Version history
+
+### 0.9.7.8
+
+Five brightness presets and fixed UI colors, original fast maps, and the
+Standard RAM byte-write save fix. Diagnostic screens and probes are removed.
+See [changes, RAM Test A explanation and validation results](docs/RELEASE-0.9.7.8.md).
+
+### 0.9.7.7
+
+Move the corner minimap diagonally on diagonal steps, and target enemies as
+far below the hero as above.
+See [changes and validation limits](docs/RELEASE-0.9.7.7.md).
+
+### 0.9.7.6
 
 Stop diagonal walking from wobbling, and show the LEVEL/DIFFICULTY label in the
 minimap's colour only while the minimap is on.
 See [changes and validation limits](docs/RELEASE-0.9.7.6.md).
 
-## Version 0.9.7.5
+### 0.9.7.5
 
 Add a 64×64 corner minimap (Options > Minimap: Right, the new default, or
 Center), colour the ending movie, animate the epilogue and restore the 75%
 wall stipple on floors 1–4.
 See [changes and validation limits](docs/RELEASE-0.9.7.5.md).
 
-## Version 0.9.7.4
+### 0.9.7.4
 
 Stop stippling wall faces in front of thick wall mass, where the player cannot
 walk behind them, on every dungeon level.
 See [fixes and validation limits](docs/RELEASE-0.9.7.4.md).
 
-## Version 0.9.7.3
+### 0.9.7.3
 
 Fix the CPU rogue firing without a target and the brief idle pose CPU party
 members showed between steps.
 See [fixes and validation limits](docs/RELEASE-0.9.7.3.md).
 
-## Version 0.9.7.2
+### 0.9.7.2
 
 Restore complete MPQ generation from the public tree, fix hero sprite
 corruption when monsters die in freshly generated builds, and reduce minimap
 and floor-list work per frame.
 See [fixes and validation limits](docs/RELEASE-0.9.7.2.md).
 
-## Version 0.9.7.1
+### 0.9.7.1
 
 Fix monster continuous spell damage and Balrog attack timing, restore the missing
 lightning-resistance row, and improve new-game quest seed variation.
 See [fixes and validation limits](docs/RELEASE-0.9.7.1.md).
 
-## Version 0.9.7
+### 0.9.7
 
 Renderer and VBlank scheduling improvements, menu sounds, smoother co-op motion,
 and restored co-op music with a separate item-effect cache.
 See [changes, measurements and validation limits](docs/RELEASE-0.9.7.md).
 
-## Version 0.9.6
+### 0.9.6
 
 ROM-resident simulation modules now use Thumb/O2. Matched mGBA tests show
 higher rendering FPS in the measured scenes; physical GBA performance and
