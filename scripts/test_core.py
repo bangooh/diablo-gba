@@ -6,7 +6,7 @@ with tempfile.TemporaryDirectory() as d:
  for enabled in (0,1):
   exe=Path(d)/'test-animation-trim'
   subprocess.run([os.environ.get('CC','cc'),'-std=c11','-O2','-Wall','-Wextra',
-                  '-DPERF_ANIMATION_TRIM='+str(enabled),'-I',str(r/'game-source/src'),
+                  '-DPERF_ANIMATION_TRIM='+str(enabled),'-DPERF_MONSTER_ATTACK_TRIM='+str(enabled),'-I',str(r/'game-source/src'),
                   str(r/'tests/test_animation_trim.c'),'-o',str(exe)],check=True)
   subprocess.run([str(exe)],check=True)
 subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', str(r/'tests'), '-p', 'test_build_environment.py'], check=True)

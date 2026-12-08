@@ -17,6 +17,17 @@ int main(void){
   assert(animation_trim_frame(count+9,count,min)==count-1);
   if(PERF_ANIMATION_TRIM&&count>=min)assert(changes==(count+1)/2-1);
  }
+ for(unsigned count=1;count<=64;count++)for(unsigned impact=0;impact<count;impact++){
+  unsigned previous=0;
+  for(unsigned f=0;f<count;f++){
+   unsigned shown=monster_attack_trim_frame(f,count,impact);
+   assert(shown<count&&shown>=previous);
+   if(f<impact)assert(shown<impact);
+   else assert(shown>=impact);
+   if(f==0||f==impact||f==count-1||count<16||!PERF_MONSTER_ATTACK_TRIM)assert(shown==f);
+   previous=shown;
+  }
+ }
  assert(animation_trim_frame(0,0,6)==0);
  puts("Animation trim: bounds, monotonic sequence, endpoints and pose count PASS");
 }
