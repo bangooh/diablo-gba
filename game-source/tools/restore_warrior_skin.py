@@ -1,11 +1,12 @@
 from pathlib import Path
 import sys,struct,json,hashlib,re,functools,shutil
 import argparse
-p=argparse.ArgumentParser(description="Restore native warrior skin ramp into three dedicated palette slots in an isolated asset tree.")
+p=argparse.ArgumentParser(description="Restore native warrior skin colors in an isolated asset tree.")
 p.add_argument("--root",type=Path,default=Path(__file__).resolve().parents[1])
 p.add_argument("--mpq",type=Path,required=True)
 p.add_argument("--baseline-build",type=Path,required=True)
 p.add_argument("--output",type=Path,required=True)
+p.add_argument("--palette-mode",choices=("skin", "skin-hair"),default="skin",help="skin-hair trades armor midtones for six native skin tones and dark hair colors")
 args=p.parse_args()
 import numpy as np
 from PIL import Image
@@ -24,15 +25,22 @@ required=referenced_assets([p for p in args.baseline_build.glob('*.o') if p.name
 mpq=mpyq.MPQArchive(str(args.mpq),listfile=False)
 palbytes=read_mpq(mpq,r'Levels\L1Data\L1_1.PAL');pal=[tuple(palbytes[i:i+3]) for i in range(0,768,3)]
 oldpal=decompress((src/'obj_palette.lz').read_bytes());colors=list(struct.unpack('<16H',oldpal[:32]));oldrgb=[tuple(((c>>s)&31)*255//31 for s in (0,5,10)) for c in colors]
-newrgb=oldrgb.copy()
-for j,i in [(15,196),(14,201),(12,205)]:newrgb[j]=tuple((c>>3)*255//31 for c in pal[i])
+skin_slots={15:196,14:201,12:205}
+native_slots=skin_slots.copy()
+newcolors=colors.copy()
+if args.palette_mode=="skin-hair":
+ skin_slots={3:196,4:200,8:202,12:204,14:206,15:207}
+ # Native head pixels use 206/207 plus dark red 174 and dark brown 223.
+ # Four gray levels retain metal silhouette/highlights; sacrifice midtones.
+ native_slots={**skin_slots,9:174,13:223}
+ newcolors[2]=colors[3];newcolors[7]=colors[8]
+for j,i in native_slots.items():newcolors[j]=sum((pal[i][k]>>3)<<(k*5) for k in range(3))
+newrgb=[tuple(((c>>s)&31)*255//31 for s in (0,5,10)) for c in newcolors]
 # Preserve original luminance/chroma families: native 192..207 is the skin ramp.
 def nearest(i,indices,rgb):return min(indices,key=lambda j:sum((rgb[j][k]-pal[i][k])**2 for k in range(3)))
 oldlut=[0]+[nearest(i,range(1,16),oldrgb) for i in range(1,256)]
-lut=[0]+[nearest(i,[12,14,15] if 192<=i<=207 else [j for j in range(1,16) if j not in (12,14,15)],newrgb) for i in range(1,256)]
+lut=[0]+[nearest(i,list(skin_slots) if 192<=i<=207 else [j for j in range(1,16) if j not in skin_slots],newrgb) for i in range(1,256)]
 # rgb15 takes 8-bit values; write directly from native five-bit components.
-newcolors=colors.copy()
-for j,i in [(15,196),(14,201),(12,205)]:newcolors[j]=sum((pal[i][k]>>3)<<(k*5) for k in range(3))
 newpal=struct.pack('<16H',*newcolors)+oldpal[32:];(out/'obj_palette.lz').write_bytes(compress(newpal));(out/'obj_palette.bin').write_bytes(newpal)
 poolnames=['hero_frame_pool.lz','lightning_frame_pool.lz'];pools=[(src/n).read_bytes() for n in poolnames]
 def nibbles(data):
@@ -130,5 +138,5 @@ for name,(pool,refs,head) in clips.items():
  (out/name).write_bytes(head+struct.pack('<'+'I'*len(newrefs),*newrefs))
 for name,old,new in zip(poolnames,pools,outputs):
  struct.pack_into('<I',new,0,len(new));(out/name).write_bytes(new);print('POOL',name,len(old),'->',len(new),flush=True)
-report={'source_palette_sha256':hashlib.sha256(palbytes).hexdigest(),'source_skin_range':[192,207],'palette_slots':{'12':205,'14':201,'15':196},'old_rgb':oldrgb,'new_rgb':newrgb,'native_frames_verified':verified,'nonwarrior_pooled_frames_verified':unchanged,'standalone_clips':standalone,'sources':sources,'pool_bytes_before':sum(map(len,pools)),'pool_bytes_after':sum(map(len,outputs)),'generated_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in out.glob('*.lz') if p.read_bytes()!=(src/p.name).read_bytes()}}
+report={'source_palette_sha256':hashlib.sha256(palbytes).hexdigest(),'source_skin_range':[192,207],'palette_mode':args.palette_mode,'palette_slots':native_slots,'old_rgb':oldrgb,'new_rgb':newrgb,'native_frames_verified':verified,'nonwarrior_pooled_frames_verified':unchanged,'standalone_clips':standalone,'sources':sources,'pool_bytes_before':sum(map(len,pools)),'pool_bytes_after':sum(map(len,outputs)),'generated_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in out.glob('*.lz') if p.read_bytes()!=(src/p.name).read_bytes()}}
 (out/'warrior-skin-report.json').write_text(json.dumps(report,indent=2));print('DONE',verified,unchanged,flush=True)
