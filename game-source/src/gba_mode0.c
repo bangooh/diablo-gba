@@ -1860,10 +1860,11 @@ THUMB_FN static UI_FN void draw_spell_effects(unsigned frame){
 }
 /* Two idle keyframes in multiplayer. Quantize the original phase rather
  * than changing its clock, so the full idle cycle keeps its original duration. */
+#include "animation_trim.h"
 static UI_FN unsigned idle_pose_frame(unsigned clock,unsigned count){
  if(!count)return 0;
  unsigned phase=(clock/9)%count;
- return coop_active?(phase*2/count)*(count/2):phase;
+ return coop_active?(phase*2/count)*(count/2):animation_trim_frame(phase,count,6);
 }
 #include "attack_pose.h"
 static UI_FN void hero_pose(const HeroArt *hero,unsigned repeat,int hp,const Motion *m,unsigned clock,unsigned moving,unsigned attack,unsigned duration,unsigned hit,int swing,unsigned cls,unsigned variant,HeroPose *pose){
@@ -1895,6 +1896,7 @@ static UI_FN void hero_pose(const HeroArt *hero,unsigned repeat,int hp,const Mot
  }else if(moving||m->elapsed<m->total){
   pose->asset=game.area?hero->town_walk:hero->walk;pose->count=game.area?hero->town_walk_count:hero->walk_count;
   pose->frame=(m->elapsed>0?m->elapsed-1:0)*pose->count/(m->total>0?m->total:1);
+  if(!coop_active)pose->frame=animation_trim_frame(pose->frame,pose->count,16);
  }else{
   pose->asset=game.area?hero->town_idle:hero->idle;pose->count=game.area?hero->town_idle_count:hero->idle_count;
   pose->frame=(int)idle_pose_frame(clock,(unsigned)pose->count);
@@ -2097,7 +2099,8 @@ static void draw(unsigned frame){
             else if(game_enemy_hit(i-1)){const HitArt *hit=&monster_hit_art[game.enemies[i-1].kind];base=hit->data;count=hit->count;anim=count-(int)game_enemy_hit(i-1);if(anim<0)anim=0;if(anim>=count)anim=count-1;m->dir=game.enemy_facing[i-1];}
             else if(game_enemy_special(&game,i-1))monster_special_pose(i-1,m,&base,&count,&anim);
             else if(game.enemy_attack[i-1]){base=art->a;count=art->attack;anim=(game_monster_attack_ticks(game.enemies[i-1].kind)-game.enemy_attack[i-1])*count/game_monster_attack_ticks(game.enemies[i-1].kind);m->dir=game.enemy_facing[i-1];}
-            else if(moving){base=art->w;count=art->walk;anim=(m->elapsed*count)/(m->total?m->total:1);if(anim>=count)anim=count-1;}
+            else if(moving){base=art->w;count=art->walk;anim=(m->elapsed*count)/(m->total?m->total:1);if(anim>=count)anim=count-1;
+                if(!coop_active)anim=animation_trim_frame(anim,count,16);}
             else{m->dir=game.enemy_facing[i-1];base=art->n;count=art->idle;anim=(int)idle_pose_frame(frame,(unsigned)count);
 #if PERF_FAR_IDLE
              /* Render-only distant idle pose; action/hit/stone paths above

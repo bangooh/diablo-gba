@@ -1,4 +1,5 @@
 #include "game.h"
+#include "animation_trim.h"
 #include "performance_options.h"
 #include "coop.h"
 #include "world_rooms.h"
@@ -144,6 +145,7 @@ unsigned game_corpse_frame(const Corpse *c){
  int elapsed=(int)(count*rate)-(int)(c->ticks-CORPSE_TICKS);
  unsigned frame=elapsed>0?(unsigned)elapsed/rate:0;
  if(frame>=count)frame=count-1;
+ if(!coop_active)frame=animation_trim_frame(frame,count,12);
  return monster_death_base[kind]+(c->dir&7)*count+frame;
 }
 unsigned game_enemy_hit(int i){return hurt[i];}
