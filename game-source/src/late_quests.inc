@@ -1,10 +1,14 @@
 #include "../generated/late_quests.h"
+extern const uint8_t *game_quest_generation_reach(const Game *g);
 static QUEST_FN void late_spawn(Game *g){
  if(!game_campaign_layout()||g->area||(dungeon_level!=6&&dungeon_level!=13))return;
  unsigned q=dungeon_level==6?14:11;if(!quest_progress.state[q])return;
  unsigned book=q==14?PROP_BONE_BOOK:PROP_WARLORD_BOOK;
  for(unsigned i=0;i<MAX_PROPS;i++)if(g->props[i].kind==book)return;
- int x,y;if(!quest_place(g,0x424f4e45u+q,1,&x,&y))return;
+ /* A clear 3x3 patch can be on an isolated island behind the closed
+  * Chamber of Bone. Keep the original scan order inside the entry region. */
+ const uint8_t *reachable=q==14?game_quest_generation_reach(g):0;
+ int x,y;if(!quest_place_masked(g,0x424f4e45u+q,1,&x,&y,reachable))return;
  for(unsigned i=0;i<MAX_PROPS;i++)if(!g->props[i].kind){g->props[i]=(Prop){x,y,book,!!quest_progress.stage[q]};break;}
  int ox=quest_valor_cell%80,oy=quest_valor_cell/80;
  if(q==14){for(unsigned i=0;i<MAX_PROPS;i++)if(!g->props[i].kind){g->props[i]=(Prop){ox+6,oy+7,PROP_BONE_ENTRY,0};break;}}

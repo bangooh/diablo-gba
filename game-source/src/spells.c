@@ -65,10 +65,11 @@ void game_spell_grant(unsigned s){if(!game_spell_supported(s))return;unsigned n=
  * Stage56 host oracle covers every item-kind/flags byte and spell ID. */
 static int scroll_slot(unsigned s){Inventory *bag=game_inventory();for(unsigned i=0;i<ITEM_SLOTS;i++)if((bag->items[i].kind==ITEM_BOOK_FIRE||bag->items[i].kind==ITEM_BOOK_HEAL)&&(bag->items[i].flags&128)&&(bag->items[i].flags&127)==s)return i;return -1;}
 int game_spell_available(unsigned s){if(s==SPELL_SKILL)return 1;if(s==SPELL_STAFF){int i=game_staff_slot();return i>=0&&item_spell(&game_inventory()->items[i])&&game_inventory()->items[i].charges;}return game_spell_supported(s)&&((!(item_effects.special_flags&ITEM_NOMANA)&&game_spell_level(&hero_progress,s)&&game_spell_effective_level(s))||scroll_slot(s)>=0);}
+static int spell_coop_only(unsigned s){return s==SPELL_RESURRECT||s==SPELL_HEAL_OTHER;}
 unsigned game_spell_staff(uint32_t seed,unsigned level,int multiplayer){
  unsigned depth=level/2;if(!depth)depth=1;unsigned roll=seed%(SPELL_MAX+1)+1,s=0;
  /* GetStaffSpell walks native IDs, skipping the two co-op spells in solo. */
- while(roll){s=s%SPELL_MAX+1;if(spell_defs[s].staff_level&&spell_defs[s].staff_level<=depth&&(multiplayer||(s!=SPELL_RESURRECT&&s!=SPELL_HEAL_OTHER)))roll--;}
+ while(roll){s=s%SPELL_MAX+1;if(spell_defs[s].staff_level&&spell_defs[s].staff_level<=depth&&(multiplayer||!spell_coop_only(s)))roll--;}
  return s;
 }
 int game_spell_shielded(unsigned player){return player<4&&shield[player];}
@@ -97,8 +98,10 @@ int game_spell_portal_use(Game *g){
   else coop_request_region(0,58+owner*2,41,-1);
   return 1;
  }
- if(g->area){unsigned floor=portal[owner].floor;int tx=portal[owner].x,ty=portal[owner].y;if(!game_region_floor(g,floor))return 1;g->x=tx;g->y=ty;game_spell_portal_consume((unsigned)owner);}
- else if(game_region_town(g,0)){g->x=58+owner*2;g->y=41;}return 1;
+ if(g->area){
+  if(game_region_portal(g,portal[owner].floor,portal[owner].x,portal[owner].y))game_spell_portal_consume((unsigned)owner);
+ }else game_region_portal(g,0,58+owner*2,41);
+ return 1;
 }
 unsigned game_spell_frames(unsigned cls){static const uint8_t frames[3]={20,16,12};return frames[cls<3?cls:0];}
 unsigned game_spell_release(unsigned cls){static const uint8_t release[3]={14,12,8};return release[cls<3?cls:0];}
@@ -118,10 +121,21 @@ int game_spell_learn(Game *g,unsigned s){
  if(!game_spell_supported(s)||!spell_defs[s].book||game_spell_level(&hero_progress,s)>=15||game_effective_stat(1)<game_spell_requirement(s))return 0;
  set_level(&hero_progress,s,game_spell_level(&hero_progress,s)+1);game_restore_mana(g,spell_defs[s].mana,0);return 1;
 }
+/* Preserve existing seeded stock and co-op drops. Only a party-only solo
+ * roll needs a second choice, using the remaining bits of the same roll. */
+unsigned game_pick_loot_spell(uint8_t choices[],unsigned count,uint32_t roll){
+ if(!count)return 0;
+ unsigned spell=choices[roll%count];
+ if(coop_active||!spell_coop_only(spell))return spell;
+ unsigned eligible=0;
+ for(unsigned i=0;i<count;i++)if(!spell_coop_only(choices[i]))choices[eligible++]=choices[i];
+ return eligible?choices[(roll/count)%eligible]:0;
+}
 unsigned game_spell_book(uint32_t seed,unsigned depth){
- unsigned count=0;for(unsigned s=1;s<=SPELL_MAX;s++)if(spell_defs[s].book&&spell_defs[s].book<=depth)count++;
- if(!count)return 1;unsigned pick=seed%count;
- for(unsigned s=1;s<=SPELL_MAX;s++)if(spell_defs[s].book&&spell_defs[s].book<=depth){if(!pick--)return s;}return 1;
+ uint8_t choices[SPELL_MAX];unsigned count=0;
+ for(unsigned s=1;s<=SPELL_MAX;s++)if(spell_defs[s].book&&spell_defs[s].book<=depth)choices[count++]=s;
+ unsigned spell=game_pick_loot_spell(choices,count,seed);
+ return spell?spell:SPELL_FIREBOLT;
 }
 static int line_clear(const Game *g,int x,int y,int tx,int ty){
  int dx=abs_i(tx-x),dy=abs_i(ty-y),sx=sign(tx-x),sy=sign(ty-y),err=dx-dy;
@@ -233,6 +247,13 @@ static int resurrect_tile(const Game *g,const CoopPlayer *p,int *x,int *y){
 }
 static unsigned spell_life_cost(unsigned s){return s==SPELL_BLOOD_STAR?5:s==SPELL_BONE_SPIRIT?6:0;}
 static unsigned spell_extra_mana(unsigned s){return shield[owner_id()]?spell_life_cost(s)*64:0;}
+/* Preview and admission use the current shield. Release still adds its
+ * surcharge once to the base cost captured at the start of the cast. */
+unsigned game_spell_required_mana(unsigned s,unsigned item_source,unsigned *life){
+ unsigned extra=spell_extra_mana(s);
+ if(life)*life=extra?0:spell_life_cost(s);
+ return extra+(item_source?0:game_spell_cost(s));
+}
 static int valid(const Game *g,unsigned s){
  if(!game_spell_supported(s)||g->hp<=0||(g->area&&!spell_defs[s].town))return 0;
  if(s==SPELL_TOWN&&coop_active&&!coop_campaign_active)return 0;
@@ -277,7 +298,7 @@ static int apply(Game *g,unsigned s,unsigned level){
  if(s==SPELL_STONE){int target=game_ranged_target(g,0);if(target<0||!game_monster_stonable(g,target)||g->enemies[target].kind==MONSTER_DIABLO||game_finale_protected(g->enemies[target].kind))return 0;
   int i=-1;for(unsigned j=0;j<PERSISTENT_SLOTS;j++)if(persistent[j].spell==s&&persistent[j].target==target){i=j;break;}
   if(i<0)i=persistent_add(s,level,0,g->enemies[target].x,g->enemies[target].y,(level+6<15?level+6:15)*16)-1;
-  if(i<0)return 0;persistent[i].ticks=(level+6<15?level+6:15)*16;persistent[i].target=target;persistent[i].x=g->enemies[target].x;persistent[i].y=g->enemies[target].y;if(game_monster_ai(g->enemies[target].kind)!=MONSTER_AI_GARG){game_monster_reset(target);game_monster_reveal(g,target);g->enemy_attack[target]=0;}return 1;}
+  if(i<0)return 0;persistent[i].ticks=(level+6<15?level+6:15)*16;persistent[i].target=target;persistent[i].x=g->enemies[target].x;persistent[i].y=g->enemies[target].y;if(game_monster_ai(g->enemies[target].kind)!=MONSTER_AI_GARG){game_monster_reset_ai(target);game_monster_reveal(g,target);g->enemy_attack[target]=0;}return 1;}
  if(s==SPELL_GOLEM){if(!near_tile(g,&tx,&ty,2)||!line_clear(g,g->x,g->y,tx,ty))return 0;
   int old=-1;for(unsigned j=0;j<PERSISTENT_SLOTS;j++)if(persistent[j].spell==s&&persistent[j].owner==owner_id())old=j;
   if(old>=0)persistent[old]=(PersistentSpell){0};
@@ -335,9 +356,9 @@ int game_spell_shrine_effect(Game *g,unsigned s,unsigned level){
  return 1;
 }
 static int resource_valid(const Game *g,unsigned s,unsigned source){
- unsigned mana=g->mana*64+hero_progress.mana_fraction,extra=spell_extra_mana(s);
- if(mana<extra)return 0;
- if(!source)return !(item_effects.special_flags&ITEM_NOMANA)&&game_spell_level(&hero_progress,s)&&game_spell_effective_level(s)&&mana>=game_spell_cost(s)+extra;
+ unsigned mana=g->mana*64+hero_progress.mana_fraction;
+ if(!source)return !(item_effects.special_flags&ITEM_NOMANA)&&game_spell_level(&hero_progress,s)&&game_spell_effective_level(s)&&mana>=game_spell_required_mana(s,0,0);
+ if(mana<spell_extra_mana(s))return 0;
  unsigned index=(source&127)-1;if(index>=ITEM_SLOTS)return 0;
  const Item *it=&game_inventory()->items[index];
  if(item_spell(it)!=s)return 0;
@@ -372,7 +393,7 @@ static __attribute__((section(".text.ui"),noinline)) int request_failure(Game *g
   * level, or an input during attack/recovery is a different failure. */
  if(source==255&&choice!=SPELL_STAFF&&!g->attack_wait&&!g->hit_flash&&valid(g,s)&&
     game_spell_level(&hero_progress,s)&&game_spell_effective_level(s)&&
-    (unsigned)(g->mana*64+hero_progress.mana_fraction)<game_spell_cost(s))
+    (unsigned)(g->mana*64+hero_progress.mana_fraction)<game_spell_required_mana(s,0,0))
   game_hero_error(g,HERO_ERROR_MANA);
  return 0;
 }
@@ -511,10 +532,15 @@ int game_spell_golem_hit(Game *g,unsigned monster,unsigned damage){
  if(!line_clear(g,e->x,e->y,a->x,a->y))return 0;
  if(damage){a->hp-=damage;if(a->hp<=0)*a=(PersistentSpell){0};}return 1;
 }
-void game_spell_projectiles_step(Game *g){
+/* The fast lookup bits describe effect types shared by all players. Refresh
+ * them without ticking effects when a player leaves between simulation steps. */
+static void rebuild_effect_mask(void){
  effect_mask=0;for(unsigned i=0;i<PERSISTENT_SLOTS;i++){unsigned s=persistent[i].spell;if(s==SPELL_STONE)effect_mask|=1;if(s==SPELL_GOLEM)effect_mask|=2;if(s==SPELL_FIREWALL)effect_mask|=4;if(s==SPELL_GUARDIAN)effect_mask|=16;if(s==SPELL_FLASH||s==SPELL_APOCALYPSE||s==SPELL_RESURRECT||s==SPELL_FIREBALL)effect_mask|=32;}
  for(unsigned i=0;i<NOVA_SLOTS;i++)if(nova_waves[i].age)effect_mask|=8;
- if(apocalypse.count||apocalypse.ticks){apocalypse_step();effect_mask|=64;}
+ if(apocalypse.count||apocalypse.ticks)effect_mask|=64;
+}
+void game_spell_projectiles_step(Game *g){
+ rebuild_effect_mask();if(effect_mask&64)apocalypse_step();
  if(effect_mask&55)persistent_step(g);if(effect_mask&8)nova_step(g);
  /* A stack-local cell hash preserves ascending monster order. Rebuild after
   * damage because death/knockback/teleport may move or spawn monsters. */
@@ -561,11 +587,12 @@ void game_spells_reset(void){game_item_drag_reset();effects_reset();effect_mask=
 void game_spells_remove_owner(unsigned owner){
  if(owner>=4)return;
  spell_pending[owner]=shield[owner]=cast_source[owner]=source_kind[owner]=cast_level[owner]=0;
- source_seed[owner]=cast_cost[owner]=0;effect_mask&=~(1u<<owner);game_spell_portal_consume(owner);
+ source_seed[owner]=cast_cost[owner]=0;game_spell_portal_consume(owner);
  for(unsigned i=0;i<MAX_SPELL_BOLTS;i++)if(game_spell_bolts[i].cast&&game_spell_casts[game_spell_bolts[i].cast-1].owner==owner)bolt_remove(&game_spell_bolts[i]);
  for(unsigned i=0;i<MAX_SPELL_CASTS;i++)if(game_spell_casts[i].owner==owner)game_spell_casts[i]=(SpellCast){0};
  for(unsigned i=0;i<PERSISTENT_SLOTS;i++)if(persistent[i].owner==owner){persistent[i]=(PersistentSpell){0};golem_stuck[i]=0;}
  for(unsigned i=0;i<NOVA_SLOTS;i++)if(nova_waves[i].owner==owner)nova_waves[i]=(NovaWave){0};
+ rebuild_effect_mask();
 }
 uint32_t game_spells_hash(uint32_t h){
  h=effects_hash(h);

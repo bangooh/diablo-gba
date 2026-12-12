@@ -1541,8 +1541,8 @@ THUMB_FN static UI_FN void vital_bars(void){
     /* Put the transparent 8px above the icon. Its visible 24x24 stays at
      * (212,102), and the OBJ no longer overlaps the globe on long tooltips. */
     oam[126*4]=94;oam[126*4+1]=212|0x8000;oam[126*4+2]=1008|(SPELL_FLAT_PALETTE_BANK<<12);
-    /* CharBut frame2, above HP. Same unspent-stat rule as DrawLevelUpIcon. */
-    if(hero_progress.points){oam[127*4]=113|0x4000;oam[127*4+1]=4|0x8000;oam[127*4+2]=1000|(5<<12);}
+    /* Show CharBut only when at least one stat can be raised. */
+    if(game.hp>0&&game_has_spendable_points()){oam[127*4]=113|0x4000;oam[127*4+1]=4|0x8000;oam[127*4+2]=1000|(5<<12);}
     if(last_hp!=game.hp || last_mana!=game.mana || last_max_mana!=game.max_mana)last_hud_tick=0xffffffffu;
     unsigned levels[2]={globe_level(game.hp,game_max_hp()),globe_level(game.mana,game.max_mana)};
     for(unsigned side=0;side<2;side++)if(globe_levels[side]!=levels[side]){

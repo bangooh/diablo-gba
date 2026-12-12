@@ -123,7 +123,19 @@ int main(void){
  setup(PROP_CHEST,-1,0);audio_effects_enabled=0;
  assert(game_open_prop(&game,0));item_sound_update();audio_effects_enabled=1;item_sound_update();
  assert(!audio_effect_count&&!container_audio_pending);
- puts("PASS: 5 containers, solo/co-op loot, blocked placements, traps, priority and mute");
+ coop_active=1;setup(PROP_SARC,-1,0);
+ game.props[1]=(Prop){13,12,PROP_BARREL,0};
+ assert(game_open_prop(&game,0)&&game_open_prop(&game,1));item_sound_update();
+ assert(effect_id==226&&audio_effect_count==1&&container_audio_pending);
+ item_sound_update();assert(audio_effect_count==1);
+ effect_length=0;item_sound_update();
+ assert(effect_id==227&&audio_effect_count==2&&!container_audio_pending);
+ setup(PROP_CHEST,-1,0);item_length=100;
+ assert(game_open_prop(&game,0));item_sound_update();
+ assert(!audio_effect_count&&container_audio_pending);
+ item_length=0;item_sound_update();
+ assert(effect_id==228&&audio_effect_count==1&&!container_audio_pending);
+ puts("PASS: 5 containers, simultaneous openings, solo/co-op loot, blocked placements, traps, priority and mute");
 }
 """
 

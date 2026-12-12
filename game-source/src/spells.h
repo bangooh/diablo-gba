@@ -63,6 +63,8 @@ int game_spell_golem_hit(Game *g,unsigned monster,unsigned damage);
 extern uint8_t spell_pending[4];
 extern volatile unsigned spell_casts,spell_failures,spell_audio_event;
 unsigned game_spell_cost(unsigned spell);
+/* Current total mana in Q6, plus optional HP cost. Scrolls and staves skip base mana. */
+unsigned game_spell_required_mana(unsigned spell,unsigned item_source,unsigned *life);
 unsigned game_spell_frames(unsigned cls);
 unsigned game_spell_release(unsigned cls);
 int game_spell_request(Game *g,unsigned spell);

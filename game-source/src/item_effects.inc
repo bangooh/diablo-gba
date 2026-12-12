@@ -243,7 +243,12 @@ static void receive_physical(Game *g,unsigned enemy,unsigned kind,int sx,int sy,
  if(g->hp<=0||kind>=MONSTER_TYPES||!damage)return;
  unsigned blocked=block_roll<game_block_chance(g,game_monster_level(kind));
  int impact=(int)damage+item_effects.damage_taken;if(impact<1)impact=1;
- if(melee&&!blocked&&monster71_native[kind]==3&&hero_progress.max_hp_q6>64){hero_progress.max_hp_q6-=64;game_items_recalc();if(g->hp>(int)game_max_hp())g->hp=game_max_hp();}
+ if(melee&&!blocked&&monster71_native[kind]==3&&hero_progress.max_hp_q6>64){
+  /* Single-player level gains can leave a fraction above the one-HP floor. */
+  unsigned hp=hero_progress.max_hp_q6;
+  hero_progress.max_hp_q6=hp>=128?hp-64:64;
+  game_items_recalc();if(g->hp>(int)game_max_hp())g->hp=game_max_hp();
+ }
  unsigned taken=blocked?0:game_player_damage(g,damage,0);
  g->hp-=taken;if(g->hp<0)g->hp=0;
  if(melee&&!blocked&&(item_effects.special_flags&ITEM_THORNS)){

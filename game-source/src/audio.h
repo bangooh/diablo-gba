@@ -44,7 +44,8 @@ void audio_ui(unsigned cue);
 void audio_spell(unsigned spell);
 void audio_quest_complete(void);
 void audio_hazard(unsigned type);
-/* Foreground event, coalesced until the next item sound update. Zero is idle. */
+/* Up to four openings, oldest in the low two bits. Zero is idle. */
+enum { OPEN_SARC=1, OPEN_BARREL, OPEN_CHEST };
 extern uint8_t container_audio_pending;
 void audio_container(void);
 void audio_monster(unsigned kind,unsigned action); /* attack=0, hit=1, death=2 */

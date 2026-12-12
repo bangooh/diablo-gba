@@ -92,7 +92,10 @@ static UI_FN int coop_roster_check(unsigned mask){
 static UI_FN void coop_depart(unsigned leaving){
  dialogue_end();inventory_release();quick_mode=0;
  unsigned local=!!(leaving&(1u<<coop_id));
- if(local){frame_state&=~1u;link_diag_end_screen(2,1);}
+ /* Keep the live scene in Mode 0 until this guest's save succeeds. The
+  * full-screen link diagnostic destroys VRAM and requires a scene reload,
+  * which would also reset projectiles, monster AI and RNG on just one peer. */
+ if(local){menu_mode=4;menu_notice="Saving...";panel_key=~0u;menu_draw();}
  link_diag_stage(LD_LEAVE_READY);if(!campaign_vote(1,0)){coop_pause("LINK LOST A SAVE EXIT");return;}
  link_diag_stage(LD_LEAVE_WRITE);unsigned saved=local?coop_save_session():1;
  uint16_t values[4];link_diag_stage(LD_LEAVE_ACK);
@@ -102,10 +105,10 @@ static UI_FN void coop_depart(unsigned leaving){
  link_diag_stage(LD_LEAVE_LINK);
  if(removed&&!coop_wire_remove(removed)){coop_pause("LINK LOST A SAVE EXIT");return;}
  if(local&&saved){
-  audio_stop();quick_mode=menu_mode=0;frame_state&=~1u;
+  inventory_release();audio_stop();quick_mode=menu_mode=0;frame_state&=~1u;
   coop_wire_park();link_state.active=0;link_diag_stage(LD_LEAVE_DONE);coop_leave_finish(1,1);return;
  }
- if(local&&!saved){coop_scene_resume();menu_mode=1;menu_choice=1;hud_text(2,17,"SAVE FAILED - TRY AGAIN");}
+ if(local&&!saved){menu_notice="Save failed. A to retry";panel_key=~0u;menu_draw();}
  link_diag_stage(LD_RUNNING);coop_clock_valid=coop_clock_remainder=0;
 }
 static UI_FN __attribute__((minsize)) void coop_enter(void){
@@ -211,6 +214,9 @@ static UI_FN void coop_run_frame(unsigned held,unsigned pressed){
      else if(menu_choice==3){coop_control_command=(15u<<6)+1;coop_control_token=coop_campaign_epoch;}
     }
    }
+  }else if(menu_mode==4){
+   if(pressed&KEY_A){coop_control_command=(15u<<6)+1;coop_control_token=coop_campaign_epoch;}
+   else if(pressed&(KEY_B|KEY_START)){menu_mode=1;menu_choice=game.hp>0?1:3;}
   }else if(menu_mode==13){
    if(!coop_control_command){
     if(pressed&(KEY_LEFT|KEY_RIGHT|KEY_UP|KEY_DOWN))confirm_yes^=1;

@@ -170,10 +170,14 @@ unsigned game_enemy_special(const Game *g,int i){
 }
 unsigned game_fallen_retreat(int i){return retreat[i];}
 unsigned game_fallen_rally(int i){return rally[i];}
-void game_monster_reset(int i){
- monster_credit[i]=0;
+/* A spell interrupting a living actor must preserve its XP contributors. */
+void game_monster_reset_ai(int i){
  walk[i]=wait[i]=delayed[i]=seen[i]=last_x[i]=last_y[i]=from_x[i]=from_y[i]=0;
  retreat[i]=rally[i]=special[i]=idle[i]=fraction[i]=away[i]=hurt[i]=path_count[i]=0;
+}
+void game_monster_reset(int i){
+ monster_credit[i]=0;
+ game_monster_reset_ai(i);
 }
 /* Four dead consecutive slots have no actor decisions between their resets.
  * Word-sized clears preserve all private clocks; live and co-op slots retain
@@ -339,7 +343,7 @@ void game_monster_hit(Game *g,int i){
  * Retain the port's away-from-caster destination rule and other-family reset. */
 AI_ROM void game_monster_telekinesis(Game *g,int i){
  if(i<0||i>=MAX_ENEMIES)return;
- if(!counselor(g->enemies[i].kind)){game_monster_reset(i);game_monster_reveal(g,i);return;}
+ if(!counselor(g->enemies[i].kind)){game_monster_reset_ai(i);game_monster_reveal(g,i);return;}
  walk[i]=wait[i]=delayed[i]=special[i]=path_count[i]=0;g->enemy_attack[i]=0;
  from_x[i]=g->enemies[i].x;from_y[i]=g->enemies[i].y;
  hurt[i]=monster_defs[g->enemies[i].kind].hit_frames+1;

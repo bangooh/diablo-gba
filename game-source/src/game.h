@@ -135,14 +135,17 @@ extern uint32_t item_sound_events[2];
 void game_item_sound(const Game *g,unsigned kind,unsigned pickup,int x,int y);
 int game_item_space(const Game *g,int x,int y);
 int game_uses_bow(void);
+unsigned game_armor_for(const ItemEffects *effects);
 unsigned game_armor(void);
 extern HeroProgress hero_progress;
 extern uint8_t monster_credit[MAX_ENEMIES];
 #include "spells.h"
+unsigned game_pick_loot_spell(uint8_t choices[],unsigned count,uint32_t roll);
 void game_progress_init(HeroProgress *p,unsigned cls);
 int game_progress_valid(const CharacterState *h);
 uint32_t game_next_experience(unsigned level);
 unsigned game_stat_limit(unsigned cls,unsigned stat);
+int game_has_spendable_points(void);
 int game_spend_stat(Game *g,unsigned stat);
 void game_gain_experience(Game *g,unsigned monster_level,unsigned exp);
 void game_credit_hit(Game *g,int monster);
@@ -284,6 +287,7 @@ extern unsigned dungeon_level,butcher_quest;
 static inline unsigned game_dungeon_depth(void){return dungeon_level==REGION_BONE?6:dungeon_level==REGION_KING?3:dungeon_level==REGION_WATER?2:dungeon_level==REGION_VILE?15:dungeon_level;}
 extern uint32_t campaign_seed;
 int game_region_floor(Game *g,unsigned level);
+int game_region_portal(Game *g,unsigned level,int x,int y);
 int game_region_shortcut(Game *g,unsigned level);
 unsigned game_shortcut_mask(void);
 int game_shortcut_target(const Game *g);
@@ -299,6 +303,7 @@ unsigned game_prop_reservations(const Game *g);
 int game_open_prop(Game *g,int i);
 int game_operate_prop(Game *g,int i);
 void game_monster_reset(int i);
+void game_monster_reset_ai(int i);
 void game_fallen_fear(Game *g,int x,int y);
 unsigned game_enemy_special(const Game *g,int i);
 unsigned game_enemy_hit(int i);
@@ -479,6 +484,10 @@ void game_corpses_step(void);
 
 /* Ground entries stay in creation order; holes are compacted only on insertion. */
 enum { TOWN_DROPS=40 };
+/* Transient per-actor input state. Keep it outside the archived Game layout. */
+typedef struct {uint32_t seed;uint8_t kind,x,y,ticks;} DropNotice;
+extern DropNotice game_drop_notices[4];
+void game_drop_notice_reset(void);
 const Drop *game_drop_notice(const Game *g);
 int game_gold_drop(Game *g,unsigned amount);
 int game_drop_put(Game *g,Drop drop);

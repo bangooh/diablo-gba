@@ -152,7 +152,11 @@ int game_open_prop(Game *g,int i){
  if(p->kind==PROP_SARC||p->kind==PROP_BARREL)p->state=2;
  /* Publish only after all placement checks commit. Loot and traps keep
   * their own events, including for an empty or trapped chest. */
- container_audio_pending=p->kind;
+ unsigned cue=p->kind==PROP_SARC?OPEN_SARC:p->kind==PROP_BARREL?OPEN_BARREL:
+   (p->kind==PROP_CHEST||p->kind==PROP_CHEST_MEDIUM||p->kind==PROP_CHEST_LARGE)?OPEN_CHEST:0;
+ for(unsigned shift=0;shift<8;shift+=2)if(!(container_audio_pending>>shift)){
+  container_audio_pending|=(uint8_t)(cue<<shift);break;
+ }
  return 1;
 }
 
@@ -177,7 +181,7 @@ int game_operate_prop(Game *g,int i){
   if(game_corpses[n].ticks&&game_corpses[n].x==x&&game_corpses[n].y==y)return 0;
  }
  for(unsigned n=0;n<MAX_DROPS;n++)if(g->drops[n].active&&g->drops[n].x==x&&g->drops[n].y==y)return 0;
- p->state=0;return 1;
+ p->state=0;game_clear_acid_at(x,y);return 1;
 }
 /* State0 closed,1 finished;2..13 encode elapsed animation ticks.
  * Keep the byte-sized SRAM layout and make mid-animation saves resumable. */

@@ -88,10 +88,31 @@ static unsigned direction16(int dx,int dy){
  int sx=dx,sy=dy,best=-2147483647;unsigned d=0;
  for(unsigned i=0;i<16;i++){int dot=sx*vx[i]+sy*vy[i];if(dot>best){best=dot;d=i;}}return d;
 }
+static int acid_pool(const Arrow *a){
+ return a->life&&a->fire==MONSTER_MISSILE_ACID&&a->owner!=HOSTILE_TRAP_OWNER&&
+        (a->direction&(HOSTILE_PROJECTILE|HOSTILE_BURST))==(HOSTILE_PROJECTILE|HOSTILE_BURST);
+}
+void game_clear_acid_at(int x,int y){
+ for(int i=0;i<MAX_ARROWS;i++){
+  Arrow *a=&game_arrows[i];
+  if(acid_pool(a)&&a->last_x==x&&a->last_y==y)a->life=0;
+ }
+}
+/* Keep the first free slot. At capacity only the player's bow may reclaim a
+ * stationary acid effect, shortest remaining lifetime first, ties by index. */
+static int bow_slot(void){
+ int pool=-1;
+ for(int i=0;i<MAX_ARROWS;i++){
+  const Arrow *a=&game_arrows[i];
+  if(!a->life)return i;
+  if(acid_pool(a)&&(pool<0||a->life<game_arrows[pool].life))pool=i;
+ }
+ return pool;
+}
 void game_bow_fire(Game *g){
  unsigned owner=coop_active?coop_turn:0;if(!aim[owner].valid||g->area)return;
  int dx=aim[owner].x-g->x,dy=aim[owner].y-g->y;aim[owner].valid=0;if(!dx&&!dy)return;
- for(int i=0;i<MAX_ARROWS;i++)if(!game_arrows[i].life){
+ int i=bow_slot();if(i>=0){
   int sx=(dx-dy)*16,sy=(dx+dy)*8;unsigned len=root(sx*sx+sy*sy);
   unsigned speed=(item_effects.special_flags&ITEM_RANDOM_ARROW)?16+item_seed(g->ticks^bow_shots^(owner*0x85157af5u))%32:32;
   game_arrows[i]=(Arrow){g->x*256,g->y*256,dx*(int)(128*speed)/(int)len,dy*(int)(128*speed)/(int)len,g->x,g->y,g->x,g->y,64,owner,direction16(dx,dy),(item_effects.combat_flags&8)?1:0,game_weapon_damage(g),game_weapon_element_roll(g->ticks^bow_shots^(owner*0x85157af5u),1,0),game_weapon_element_roll(g->ticks^bow_shots^(owner*0x85157af5u),1,1)};bow_shots++;game_wear_equipment(g,WEAR_BOW);return;
@@ -201,12 +222,18 @@ static HAZARD_ROM void hostile_burst(Game *g,Arrow *a,int old_x,int old_y){
   /* MI_LArrow backs up one complete tick before the MagBlos phase. */
   a->x=old_x;a->y=old_y;a->fire=SPELL_FIREBOLT;
  }else if(a->fire==MONSTER_MISSILE_ACID){
-  a->last_x=(a->x+128)>>8;a->last_y=(a->y+128)>>8;
+  /* A wall or blocked corner leaves x/y at the rejected sample. Anchor the
+   * splash and damage to the last accepted tile, including on direct hits. */
+  a->x=a->last_x*256;a->y=a->last_y*256;
   a->vx=-1;a->vy=255;a->direction|=HOSTILE_BURST;
   /* MI_Acidsplat -> AddAcidpud: eight splash ticks, then a separate
    * 1/2-Q6 puddle, never the direct projectile's whole-HP attack damage. */
   a->damage=game_monster_base_level(a->reserved)>=2?2:1;
-  a->lightning=8;a->life=8+40*(monster_defs[a->reserved].intelligence+1)+hazard_roll(&bow_rng,15);return;
+  a->lightning=8;a->life=8+40*(monster_defs[a->reserved].intelligence+1)+hazard_roll(&bow_rng,15);
+  /* A door may have shut under the bolt since the previous tick. Consume
+   * the same lifetime roll even if there is no legal tile for the pool. */
+  if(!game_walkable(g,a->last_x,a->last_y))a->life=0;
+  return;
  }else if(a->fire==MONSTER_MISSILE_FLAME){a->life=0;return;}else if(a->fire!=SPELL_FIREBOLT&&a->fire!=MONSTER_MISSILE_MAGMA){a->life=0;return;}
  a->last_x=(a->x+128)>>8;a->last_y=(a->y+128)>>8;a->vx=a->vy=0;a->direction|=HOSTILE_BURST;a->life=9;
  /* MagBlos has10 native frames; this compact impact adapter lasts len-1. */
@@ -292,7 +319,8 @@ void game_arrows_step(Game *g){
     int chance=(int)game_bow_accuracy(a->owner)-dist*dist/2-(int)game_monster_armor(g->enemies[j].kind);if(a->direction&128){const HeroProgress *p=coop_active?&coop_players[a->owner].hero.progress:&hero_progress;unsigned cls=coop_active?(coop_players[a->owner].hero.reserved&255):game_hero_class();ItemEffects effects;item_build_effects(p,coop_active?&coop_players[a->owner].hero.inventory:game_inventory(),cls,&effects);chance=effects.stats[1]-2*(int)game_monster_level(g->enemies[j].kind)+50+(cls==2?20:0);}
     if(chance>95)chance=95;if(chance<5)chance=5;
     bow_rng^=bow_rng<<13;bow_rng^=bow_rng>>17;bow_rng^=bow_rng<<5;
-    if((int)(bow_rng%100)>=chance){bow_misses++;break;}
+    /* Stone Curse guarantees a hit, preserving the normal RNG advance. */
+    if((int)(bow_rng%100)>=chance&&!game_spell_stoned(j)){bow_misses++;break;}
     unsigned previous=coop_turn;if(coop_active)coop_select(g,a->owner);
     game_weapon_hit(g,j,a->damage,a->fire,a->lightning);if(a->reserved&1)game_monster_knockback(g,j,a->start_x,a->start_y);if(coop_active){coop_capture(g,a->owner);coop_select(g,previous);}
     a->life=0;bow_hits++;break;

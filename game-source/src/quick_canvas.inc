@@ -125,11 +125,19 @@ static UI_FN int spellbook_damage(unsigned s,unsigned level,unsigned *lo,unsigne
 }
 static UI_FN __attribute__((minsize)) void spellbook_detail(unsigned choice,char text[64]){
  char *p=text;
- if(choice==SPELL_SKILL)p=quick_append(p,"Skill");
- else if(choice==SPELL_STAFF){int i=game_staff_slot();p=quick_append(p,"Staff (");p=quick_number(p,i>=0?inventory_view()->items[i].charges:0);p=quick_append(p," charges)");}
- else{
-  unsigned level=game_spell_effective_level(choice),lo,hi;
-  p=quick_append(p,"Lv ");p=quick_number(p,level);p=quick_append(p,"  Mana ");p=quick_number(p,game_spell_cost(choice)>>6);
+ if(choice==SPELL_SKILL){*quick_append(p,"Skill")=0;return;}
+ unsigned staff=choice==SPELL_STAFF,life,level=0;
+ unsigned mana=game_spell_required_mana(game_spell_id(choice),staff,&life);
+ if(staff){int i=game_staff_slot();p=quick_append(p,"Staff (");p=quick_number(p,i>=0?inventory_view()->items[i].charges:0);p=quick_append(p," charges)");}
+ else{level=game_spell_effective_level(choice);p=quick_append(p,"Lv ");p=quick_number(p,level);}
+ if(!staff||mana){
+  p=quick_append(p,"  Mana ");p=quick_number(p,mana>>6);
+  /* The Rogue discount produces exact quarter-mana costs. */
+  if(mana&63){*p++='.';p=quick_number(p,(mana&63)*100/64);}
+ }
+ if(life){p=quick_append(p,"  HP ");p=quick_number(p,life);}
+ if(!staff){
+  unsigned lo,hi;
   p=quick_append(p,"  Dmg ");
   if(choice==SPELL_BONE_SPIRIT)p=quick_append(p,"1/3 HP");
   else if(spellbook_damage(choice,level,&lo,&hi)){p=quick_number(p,lo);*p++='-';p=quick_number(p,hi);}

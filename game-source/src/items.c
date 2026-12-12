@@ -14,12 +14,16 @@ _Static_assert(sizeof(BaseItemDef)==36,"compact ARM base item layout");
 Inventory hero_inventory;
 uint32_t item_sound_events[2];
 volatile uint32_t hero_audio_event;
-/* Local, transient drop-name event: resolve the live record by identity so
- * ground compaction and pickup cannot leave a stale item index. */
-static struct {uint32_t seed;uint16_t tick;uint8_t kind,x,y,region;} drop_notice;
+/* Drop names suppress travel, so every peer tracks the same four notices.
+ * Resolve by identity even after ground compaction or pickup. */
+DropNotice game_drop_notices[4];
+void game_drop_notice_reset(void){
+ for(unsigned i=0;i<4;i++)game_drop_notices[i]=(DropNotice){0};
+}
 const Drop *game_drop_notice(const Game *g){
- if(drop_notice.region!=(g->area?0:dungeon_level)||(uint16_t)(g->ticks-drop_notice.tick)>=100)return 0;
- for(unsigned i=0;i<MAX_DROPS;i++){const Drop *d=&g->drops[i];if(d->active&&d->kind==drop_notice.kind&&d->seed==drop_notice.seed&&d->x==drop_notice.x&&d->y==drop_notice.y)return d;}
+ const DropNotice *n=&game_drop_notices[coop_active?coop_turn:0];
+ if(!n->ticks)return 0;
+ for(unsigned i=0;i<MAX_DROPS;i++){const Drop *d=&g->drops[i];if(d->active&&d->kind==n->kind&&d->seed==n->seed&&d->x==n->x&&d->y==n->y)return d;}
  return 0;
 }
 /* Capture the speaking class before co-op switches to its next actor. Audio
@@ -106,7 +110,15 @@ Item item_create_level(unsigned kind,uint32_t seed,unsigned level){
  unsigned max_dur=base?base->durability:d->durability;
  unsigned dur=max_dur?max_dur/4+1+item_seed(seed^0x41u)%(max_dur/2):0;
  unsigned flags=kind==ITEM_BOOK_FIRE?game_spell_book(item_seed(seed),game_dungeon_depth()?game_dungeon_depth():1):0;
- if(kind==ITEM_BOOK_FIRE&&(item_seed(seed^0x87u)&3)==0){uint8_t choices[BASE_ITEM_COUNT];unsigned count=0;for(unsigned i=0;i<BASE_ITEM_COUNT;i++){const BaseItemDef *b=&base_item_defs[i];if((b->misc==21||b->misc==22)&&b->min_level<=2*game_dungeon_depth()&&game_spell_supported(b->spell))choices[count++]=b->spell;}if(count)flags=128|choices[item_seed(seed^0x99u)%count];}
+ if(kind==ITEM_BOOK_FIRE&&(item_seed(seed^0x87u)&3)==0){
+  uint8_t choices[BASE_ITEM_COUNT];unsigned count=0;
+  for(unsigned i=0;i<BASE_ITEM_COUNT;i++){
+   const BaseItemDef *b=&base_item_defs[i];
+   if((b->misc==21||b->misc==22)&&b->min_level<=2*game_dungeon_depth()&&game_spell_supported(b->spell))choices[count++]=b->spell;
+  }
+  unsigned spell=game_pick_loot_spell(choices,count,item_seed(seed^0x99u));
+  if(spell)flags=128|spell;
+ }
  Item it={.seed=seed,.kind=(uint8_t)kind,.durability=(uint8_t)dur,.flags=(uint8_t)flags};
  /* Retail 1-in-4 non-spell branch uses regular staff affixes later. */
  if(item_is_staff(&it)&&(item_seed(seed^0x117u)&3)){
@@ -177,7 +189,8 @@ void game_items_recalc(void){
 }
 void game_items_select(void){item_restore_effects();game_item_values();}
 int game_uses_bow(void){return !!(item_weapon_flags&ITEM_BOW);}
-unsigned game_armor(void){int ac=item_effects.armor+(int)game_effective_stat(2)/5;return ac>0?(unsigned)ac:0;}
+unsigned game_armor_for(const ItemEffects *effects){int ac=effects->armor+effects->stats[2]/5;return ac>0?(unsigned)ac:0;}
+unsigned game_armor(void){return game_armor_for(&item_effects);}
 /* N,U,S,D,B,M,H,T,A: weapon family, independent of catalog kind order. */
 unsigned item_weapon_art(const Inventory *bag,unsigned strength,unsigned magic,unsigned dexterity){
  unsigned weapon=0,shield=0,usable=item_equipment_mask(bag,strength,magic,dexterity);
@@ -234,6 +247,8 @@ unsigned item_hero_appearance(const Inventory *bag,const HeroProgress *stats,uns
  * uses game_items_select and leaves these independent cosmetic entries intact.
  * Scene replacement invalidates all owners before the first draw. */
 void item_appearance_reset(void){
+ /* Linked region barriers own their reset, never a single peer's redraw. */
+ if(!coop_active)game_drop_notice_reset();
 #if PERF_APPEARANCE_EVENTS
  for(unsigned i=0;i<4;i++)appearance_cache[i]=255;
 #endif
@@ -358,8 +373,12 @@ int __attribute__((section(".text.ui"))) game_drop_put(Game *g,Drop drop){
  if(count>=(g->area?TOWN_DROPS:MAX_DROPS)||!drop.active)return -1;
  if(drop.kind==ITEM_GOLD&&!(drop.flags&1)){drop.flags=1;drop.enchant=item_gold(drop.seed);}
  unsigned n=0;for(unsigned i=0;i<MAX_DROPS;i++)if(g->drops[i].active)g->drops[n++]=g->drops[i];
- int px=coop_active?coop_players[coop_id].x:g->x,py=coop_active?coop_players[coop_id].y:g->y;
- if((int)drop.x-px>=-6&&(int)drop.x-px<=6&&(int)drop.y-py>=-6&&(int)drop.y-py<=6){drop_notice.seed=drop.seed;drop_notice.kind=drop.kind;drop_notice.x=drop.x;drop_notice.y=drop.y;drop_notice.tick=g->ticks;drop_notice.region=g->area?0:dungeon_level;}
+ for(unsigned i=0;i<(coop_active?4u:1u);i++){
+  if(coop_active&&!(coop_members&(1u<<i)))continue;
+  int selected=!coop_active||i==coop_turn;
+  int dx=(int)drop.x-(selected?g->x:coop_players[i].x),dy=(int)drop.y-(selected?g->y:coop_players[i].y);
+  if(dx>=-6&&dx<=6&&dy>=-6&&dy<=6)game_drop_notices[i]=(DropNotice){drop.seed,drop.kind,drop.x,drop.y,100};
+ }
  g->drops[n]=drop;for(unsigned i=n+1;i<MAX_DROPS;i++)g->drops[i]=(Drop){0};
  return n;
 }

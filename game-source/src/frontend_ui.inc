@@ -42,7 +42,7 @@ static UI_FN void front_focus(int y,int left,int right){
 static UI_FN void front_mark(int y){front_focus(y-1,43,187);}
 static UI_FN void front_main_screen(unsigned choice){
  const char *items[]={"SINGLE PLAYER","MULTI PLAYER","CREDITS","EXIT DIABLO"};
- front_tiny(5,151,"V 0.9.7.9",253);
+ front_tiny(5,151,"V 0.9.8.0",253);
  for(unsigned i=0;i<4;i++)front_text(76+i*16,items[i],i==choice?254:253);
  front_mark(76+choice*16);
 }
@@ -69,7 +69,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) void front_hero_screen(uns
  const char *classes[]={"WARRIOR","ROGUE","SORCERER"};
  if(mode==10){for(unsigned i=0;i<3;i++)front_text_at(160,94+i*15,classes[i],i==choice?254:253);front_focus(93+choice*15,96,215);}
  else{
-  if(saved)front_text_at(160,94,"SAVED HERO",!choice?254:253);
+  if(saved)front_text_at(160,94,flash_backup_bank?"BACKUP HERO":"SAVED HERO",!choice?254:253);
   unsigned y=saved?112:94;front_text_at(160,y,"NEW HERO",choice?254:253);front_focus((choice?y:94)-1,96,215);
  }
  HeroProgress stats;if(cls<3)game_progress_init(&stats,cls);

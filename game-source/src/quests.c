@@ -76,15 +76,20 @@ QUEST_FN int game_quest_valor_room(int x,int y){
  if(!game_campaign_layout()||dungeon_level!=5||!quest_progress.state[9])return 0;
  int dx=x-quest_valor_cell%80,dy=y-quest_valor_cell/80;return dx>=-2&&dx<=23&&dy>=-2&&dy<=35;
 }
-static QUEST_FN int quest_place(const Game *g,unsigned salt,int radius,int *px,int *py){
+static QUEST_FN int quest_place_masked(const Game *g,unsigned salt,int radius,int *px,int *py,const uint8_t *reachable){
  unsigned start=item_seed(campaign_seed^salt)%6400;
  for(unsigned n=0;n<6400;n++){
-  unsigned c=(start+n)%6400;int x=c%80,y=c/80,ok=x>=3&&y>=3&&x<77&&y<77&&!game_quest_valor_room(x,y);if(!ok)continue;
+  unsigned c=(start+n)%6400;
+  if(reachable&&!(reachable[c>>3]&(1u<<(c&7))))continue;
+  int x=c%80,y=c/80,ok=x>=3&&y>=3&&x<77&&y<77&&!game_quest_valor_room(x,y);if(!ok)continue;
   int dx=x-g->x,dy=y-g->y;if(dx>=-5&&dx<=5&&dy>=-5&&dy<=5)continue;
   dx=x-g->down_x;dy=y-g->down_y;if(dx>=-5&&dx<=5&&dy>=-5&&dy<=5)continue;
   for(int j=-radius;j<=radius&&ok;j++)for(int i=-radius;i<=radius;i++)if(!game_item_space(g,x+i,y+j)){ok=0;break;}
   if(ok){*px=x;*py=y;return 1;}
  }return 0;
+}
+static QUEST_FN int quest_place(const Game *g,unsigned salt,int radius,int *px,int *py){
+ return quest_place_masked(g,salt,radius,px,py,0);
 }
 QUEST_FN void game_king_killed(Game *g,const Enemy *e){
  if(!game_campaign_layout()||g->area||dungeon_level!=REGION_KING||e->kind!=MONSTER_KING||!quest_progress.state[12]||quest_progress.state[12]==3)return;

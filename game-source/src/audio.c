@@ -403,15 +403,19 @@ void audio_ui(unsigned cue){
  if(cue<=AUDIO_UI_SELECT)audio_effect(UI_EFFECT_BASE+cue,4);
 }
 void audio_container(void){
- unsigned kind=container_audio_pending;container_audio_pending=0;
- unsigned cue;
- switch(kind){
- case PROP_SARC:cue=CONTAINER_AUDIO_SARC;break;
- case PROP_BARREL:cue=CONTAINER_AUDIO_BARREL;break;
- case PROP_CHEST:case PROP_CHEST_MEDIUM:case PROP_CHEST_LARGE:cue=CONTAINER_AUDIO_CHEST;break;
- default:return;
+ static const uint8_t cues[]={0,CONTAINER_AUDIO_SARC,CONTAINER_AUDIO_BARREL,CONTAINER_AUDIO_CHEST};
+ if(!container_audio_pending)return;
+ if(!active||!audio_effects_enabled||speech_length){container_audio_pending=0;return;}
+ audio_update();
+ /* Never replay openings over a higher priority combat or speech cue. Wait
+  * for a previous opening, or for loot on the shared co-op voice. */
+ if(speech_length||(effect_length&&effect_priority>4)){container_audio_pending=0;return;}
+ if((coop_active&&item_length)||(effect_length&&effect_id-CONTAINER_EFFECT_BASE<CONTAINER_AUDIO_COUNT)){
+  return;
  }
- audio_effect(CONTAINER_EFFECT_BASE+cue,4);
+ unsigned cue=cues[container_audio_pending&3];
+ container_audio_pending>>=2;
+ effect_play(CONTAINER_EFFECT_BASE+cue,4);
 }
 void audio_queue_item(unsigned kind,unsigned pickup){
  if(!active||!audio_effects_enabled||speech_length||kind>ITEM_SOUND_GRAB||pickup>1)return;

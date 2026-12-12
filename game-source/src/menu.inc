@@ -160,9 +160,17 @@ static UI_FN int save_metadata_valid(const SaveMeta *meta){
  if(!g->area&&!(meta->generated&(1u<<(g->reserved-1))))return 0;
  return 1;
 }
+/* Check the current floor from the very same bank as the character. */
+static UI_FN int save_accept(FlashCopy copy){
+ copy(&save_buffer,0,sizeof(SaveMeta));
+ if(!save_metadata_valid((const SaveMeta*)&save_buffer))return 0;
+ if(save_buffer.location.area)return 1;
+ copy(&save_buffer.floor,floor_offset(save_buffer.location.reserved),sizeof(FloorState));
+ return floor_state_valid(&save_buffer.floor);
+}
 static UI_FN int save_read(void){
  for(int i=0;i<4;i++)raw_base[i]=0;
- return flash_save_read_range(&save_buffer,SAVE_BYTES,SAVE_VERSION,0,sizeof(SaveMeta))&&save_metadata_valid((const SaveMeta*)&save_buffer);
+ return flash_save_open(SAVE_BYTES,SAVE_VERSION,save_accept);
 }
 static UI_FN void floor_generate(Game *s,unsigned level){
  for(unsigned i=0;i<sizeof(*s);i++)((uint8_t*)s)[i]=0;
@@ -193,6 +201,10 @@ static UI_FN int save_restore(Game *g){
 }
 /* One commit may contain the outgoing floor and the destination floor. */
 static UI_FN int archive_write(unsigned outgoing,unsigned destination,int reset){
+ /* Guard every writer, including region changes, before erasing a bank. */
+ if(!save_metadata_valid((const SaveMeta*)&save_buffer)||
+    (outgoing&&(outgoing>SAVE_FLOORS||!floor_state_valid(&save_buffer.outgoing)))||
+    (destination&&(destination>SAVE_FLOORS||!floor_state_valid(&save_buffer.floor))))return 0;
  FlashPatch p[3]={{0,sizeof(SaveMeta),&save_buffer}};unsigned n=1;
  if(outgoing)p[n++]=(FlashPatch){floor_offset(outgoing),sizeof(FloorState),&save_buffer.outgoing};
  if(destination)p[n++]=(FlashPatch){floor_offset(destination),sizeof(FloorState),&save_buffer.floor};
@@ -205,7 +217,7 @@ static UI_FN int save_write(unsigned animation){
  save_location(&game);save_metadata();game_get_character(&game,&save_buffer.hero);
  save_buffer.player=motion[0];save_buffer.gamma=2;save_buffer.animation=animation;
  if(game.won&&save_buffer.hero.hp<=0)save_buffer.hero.hp=game_character_max_hp(&save_buffer.hero);
- if(!save_metadata_valid((const SaveMeta*)&save_buffer))return 0;audio_stop();
+ audio_stop();
  save_buffer.metadata_reserved=coop_campaign_epoch+1;
  int ok=archive_write(0,floor,0);if(ok)coop_campaign_epoch=save_buffer.metadata_reserved;audio_start(audio_region_track(game.area,game_dungeon_depth()));return ok;
 }
@@ -258,14 +270,14 @@ static UI_FN int region_commit(Game *g,unsigned level,unsigned outgoing,int fres
  dungeon_level=level;if(destination)game_explore_import(save_buffer.floor.explored);else game_explore_reset();
  game_apply_character(g,&save_buffer.hero);game_quest_town(g);game_unique_restore(g);return 1;
 }
-int UI_FN game_region_town(Game *g,int fresh){
+static UI_FN int region_town_at(Game *g,int fresh,int x,int y){
  if(coop_active)return !fresh&&coop_request_region(0,-1,-1,-1);
  region_error=0;audio_stop();loading_begin(fresh?6:1);for(int i=0;i<4;i++)raw_base[i]=0;
  if(fresh)clear_save_buffer();else if(!save_read()){region_error=1;return 0;}
  unsigned outgoing=!g->area&&!fresh?dungeon_level:0;
  if(outgoing){if(!floor_capture(&save_buffer.outgoing,g)){region_error=1;return 0;}save_buffer.generated|=1u<<(outgoing-1);}
  for(unsigned i=0;i<sizeof(Game);i++)((uint8_t*)&region_stage)[i]=((uint8_t*)g)[i];
- Game *s=&region_stage;s->trap_spent=0;s->area=1;s->x=fresh?75:25;s->y=fresh?68:31;
+ Game *s=&region_stage;s->trap_spent=0;s->area=1;s->x=x;s->y=y;
  if(region_shortcut){static const uint8_t xy[6]={49,22,18,69,41,81};s->x=xy[(region_shortcut-1)*2];s->y=xy[(region_shortcut-1)*2+1];}
  for(unsigned i=0;i<sizeof(s->map);i++)((uint8_t*)s->map)[i]=0;
  for(unsigned i=0;i<sizeof(s->props);i++)((uint8_t*)s->props)[i]=0;
@@ -273,12 +285,25 @@ int UI_FN game_region_town(Game *g,int fresh){
  town_drops_apply(s);
  region_reset(s);return region_commit(g,1,outgoing,fresh);
 }
+int UI_FN game_region_town(Game *g,int fresh){return region_town_at(g,fresh,fresh?75:25,fresh?68:31);}
 static UI_FN int region_destination_allowed(unsigned level){
  if(level<1||level>REGION_BONE)return 0;
  if(level>=REGION_KING&&!quest_progress.state[level==REGION_KING?12:level==REGION_WATER?13:level==REGION_BONE?14:15])return 0;
  return !((level==REGION_BONE&&quest_progress.stage[14]<1)||(level==16&&quest_progress.state[15]!=3)||(level==REGION_VILE&&quest_progress.stage[15]<2));
 }
-int UI_FN game_region_floor(Game *g,unsigned level){
+/* Check the restored floor directly. Live AI occupancy belongs to the old scene.
+ * Try the portal itself first, then an adjacent tile without crossing a corner. */
+static UI_FN int region_portal_spawn(Game *s,int x,int y){
+ static const int8_t delta[5][2]={{0,0},{0,-1},{1,0},{0,1},{-1,0}};
+ for(unsigned n=0;n<5;n++){
+  int tx=x+delta[n][0],ty=y+delta[n][1];
+  if(!game_walkable(s,tx,ty))continue;
+  unsigned i=0;for(;i<MAX_ENEMIES;i++)if(s->enemies[i].alive&&s->enemies[i].x==tx&&s->enemies[i].y==ty)break;
+  if(i==MAX_ENEMIES){s->x=tx;s->y=ty;return 1;}
+ }
+ return 0;
+}
+static UI_FN int region_floor_at(Game *g,unsigned level,int portal_x,int portal_y){
  if(!region_destination_allowed(level))return 0;
  if(coop_active)return coop_request_region(level,-1,-1,-1);
  region_error=0;audio_stop();loading_begin(loading_destination(0,level));
@@ -288,17 +313,19 @@ int UI_FN game_region_floor(Game *g,unsigned level){
  Game *s=&region_stage;floor_generate(s,level);
  if(save_buffer.generated&(1u<<(level-1))){
   if(!floor_read(level,&save_buffer.floor)){region_error=1;return 0;}
+  /* Generation used the destination level's stair offsets. Reuse that spawn
+   * on revisits instead of the last saved position or the outgoing level. */
+  int entry_x=s->x,entry_y=s->y;
   floor_apply(s,&save_buffer.floor);
+  s->x=entry_x;s->y=entry_y;
  }else{
   for(unsigned i=0;i<sizeof(save_buffer.floor);i++)((uint8_t*)&save_buffer.floor)[i]=0;
   if(!floor_capture(&save_buffer.floor,s)){region_error=1;return 0;}for(unsigned i=0;i<200;i++)save_buffer.floor.explored[i]=0;
  }
  s->area=0;
- if(region_shortcut)game_shortcut_spawn(s);
- else if(level==REGION_BONE){s->x=53;s->y=23;}
- else if(level==REGION_VILE){s->x=19;s->y=20;}
- else if(level==REGION_WATER){s->x=15;s->y=67;}
- else if(level==REGION_KING){s->x=67;s->y=29;}
+ if(portal_x>=0){
+  if(!region_portal_spawn(s,portal_x,portal_y)){region_error=1;return 0;}
+ }else if(region_shortcut)game_shortcut_spawn(s);
  else if(outgoing==REGION_BONE&&level==6){for(unsigned i=0;i<MAX_PROPS;i++)if(s->props[i].kind==PROP_BONE_ENTRY){s->x=s->props[i].x;s->y=s->props[i].y;break;}}
  else if(outgoing==REGION_VILE&&level==15){
   for(unsigned i=0;i<MAX_PROPS;i++)if(s->props[i].kind==PROP_VILE_ENTRY){s->x=s->props[i].x;s->y=s->props[i].y;break;}
@@ -309,8 +336,15 @@ int UI_FN game_region_floor(Game *g,unsigned level){
  }else if(outgoing&&outgoing<=PLAYABLE_FLOORS&&level<dungeon_level){
   s->x=s->down_x;s->y=s->down_y;
   int found=0;for(int radius=0;radius<=4&&!found;radius++)for(int dy=-radius;dy<=radius&&!found;dy++)for(int dx=-radius;dx<=radius&&!found;dx++)if(game_walkable(s,s->down_x+dx,s->down_y+dy)){s->x=s->down_x+dx;s->y=s->down_y+dy;found=1;}
- }else game_dungeon_spawn(s);
+ }
  region_reset(s);return region_commit(g,level,outgoing,0);
+}
+int UI_FN game_region_floor(Game *g,unsigned level){return region_floor_at(g,level,-1,-1);}
+/* Resolve the arrival before region_commit captures both location and Motion. */
+int UI_FN game_region_portal(Game *g,unsigned level,int x,int y){
+ unsigned limit=level?MAP_W:96;
+ if(coop_active||!!level!=!!g->area||(unsigned)x>=limit||(unsigned)y>=limit)return 0;
+ return level?region_floor_at(g,level,x,y):region_town_at(g,0,x,y);
 }
 int UI_FN game_region_dungeon(Game *g){return game_region_floor(g,1);}
 int UI_FN game_region_shortcut(Game *g,unsigned level){
@@ -420,7 +454,7 @@ static UI_FN void menu_input_sound(unsigned pressed){
  if(pressed&KEY_A){
   if(menu_mode!=2||menu_choice>=3)audio_ui(AUDIO_UI_SELECT);
  }else if((menu_mode==1||menu_mode==2||menu_mode==6||menu_mode==15)&&(pressed&(KEY_UP|KEY_DOWN)))audio_ui(AUDIO_UI_MOVE);
- else if(menu_mode==1&&active_game&&(pressed&KEY_R))audio_ui(AUDIO_UI_SELECT);
+ else if(menu_mode==1&&active_game&&game.hp>0&&(pressed&KEY_R))audio_ui(AUDIO_UI_SELECT);
 }
 static UI_FN __attribute__((target("thumb"),minsize)) void menu_input(unsigned pressed,unsigned *animation){
     audio_speech_poll();
@@ -449,7 +483,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) void menu_input(unsigned p
         if(menu_mode==1||menu_mode==6)menu_close();
         else{menu_mode=1;menu_choice=coop_active&&game.hp<=0?1:0;menu_draw();}return;
     }
-    if(menu_mode==1&&(pressed&KEY_R)&&active_game){menu_mode=6;menu_choice=0;menu_draw();return;}
+    if(menu_mode==1&&(pressed&KEY_R)&&active_game&&game.hp>0){menu_mode=6;menu_choice=0;menu_draw();return;}
     if(menu_mode==6){
         if(pressed&KEY_UP)menu_choice=(menu_choice+3)%4;
         else if(pressed&KEY_DOWN)menu_choice=(menu_choice+1)%4;

@@ -12,9 +12,10 @@ static unsigned world_door_kind(unsigned p){
  if(region==3){if(p==530)return PROP_L3_DOOR_L;if(p==533)return PROP_L3_DOOR_R;}
  return 0;
 }
+extern unsigned game_quest_prop_limit(void);
 static void world_door_add(Game *g,int x,int y,unsigned piece_id){
  unsigned kind=world_door_kind(piece_id);if(!kind||x<0||y<0||x>=80||y>=80)return;
- int empty=-1;unsigned limit=dungeon_level<=12?MAX_PROPS-2:MAX_PROPS;
+ int empty=-1;unsigned limit=dungeon_level<=12?game_quest_prop_limit():MAX_PROPS;
  for(unsigned i=0;i<MAX_PROPS;i++){
   const Prop *p=&g->props[i];
   if(p->kind&&p->x==x&&p->y==y)return; /* Never replace a quest or loot object. */

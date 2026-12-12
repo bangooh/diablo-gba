@@ -179,6 +179,23 @@ static void populate_butcher_room(Game *g){
 }
 #include "theme_rooms.inc"
 #include "environment_remaining_generation.inc"
+/* Generation only. Reuse the theme flood after furniture and chests have
+ * settled. Doors can be opened, and corners cannot be crossed diagonally. */
+const uint8_t *game_quest_generation_reach(const Game *g){
+    theme_reachable(g,theme_scratch->seen);
+    return theme_scratch->seen;
+}
+
+/* Doors and random furniture share the same slots. On floor 5 Valor needs
+ * the book and pedestal, and Magic Rock needs its own stand. */
+unsigned game_quest_prop_limit(void){
+    if(game_campaign_layout()){
+        if(dungeon_level==2&&quest_progress.state[13])return MAX_PROPS-5;
+        if(dungeon_level==5&&quest_progress.state[9]&&quest_progress.state[0])return MAX_PROPS-3;
+        if(dungeon_level==13&&quest_progress.state[11])return MAX_PROPS-10;
+    }
+    return MAX_PROPS-2;
+}
 static int clear_prop(const Game *g,int x,int y,int big){
     if(theme_reserved(x,y))return 0;
     if(game_quest_valor_room(x,y))return 0;
@@ -344,7 +361,7 @@ static void population(Game *g,uint32_t *s,uint32_t world_seed){
     if(dungeon_level>4)counts[0]=0;
     const uint8_t kinds[4]={PROP_SARC,PROP_CHEST,PROP_CHEST_MEDIUM,PROP_CHEST_LARGE};
     int groups=3+rnd(s)%5,slot=(int)door_slots;
-    unsigned prop_limit=dungeon_level==13&&game_campaign_layout()&&quest_progress.state[11]?54:game_campaign_layout()&&dungeon_level==2&&quest_progress.state[13]?MAX_PROPS-5:62;
+    unsigned prop_limit=game_quest_prop_limit();
     slot=(int)theme_population(g,s,roster,types,prop_limit-remaining_reserve());
     slot=(int)remaining_population(g,prop_limit,world_seed);
     for(int type=0;type<4;type++)for(int n=0;n<counts[type]&&slot<(int)prop_limit;n++)for(int tries=0;tries<500;tries++){int kind=kinds[type];

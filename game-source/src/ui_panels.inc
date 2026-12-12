@@ -72,7 +72,7 @@ static UI_FN __attribute__((minsize)) void death_menu_cursor(void){
  * disabling the frozen world. Never borrow terrain or live actor graphics. */
 static UI_FN unsigned death_text_tile(unsigned n){return n<87?265+n:n<109?133+n-87:163+n-109;}
 static UI_FN __attribute__((target("thumb"),minsize)) void death_menu_draw(void){
- unsigned key=0xd0000000u|menu_mode|(confirm_action<<8)|(brightness_level<<16)|(audio_music_volume<<12)|(audio_effects_volume<<21)|(dpad_rotation<<25)|((unsigned)map_layout<<27);
+ unsigned key=0xd0000000u|menu_mode|(confirm_action<<8)|(brightness_level<<16)|((audio_music_enabled?audio_music_volume:0)<<12)|(audio_effects_volume<<21)|(dpad_rotation<<25)|((unsigned)map_layout<<27);
  if(death_red_ready&&panel_key==key){death_menu_cursor();return;}
  if(menu_mode==1&&!menu_choice)menu_choice=1;
  info_stream_stop();lighting_hardware_stop();map_pending=0;map_init=1;frame_state&=~1u;
@@ -131,7 +131,7 @@ static UI_FN __attribute__((minsize)) void menu_canvas_draw(void){
   status_draw(&h,menu_choice,0);panel_key=key;return;
  }
  unsigned frame=(audio_game_clock()/1640)&7;
- uint32_t key=menu_mode|(audio_music_volume<<12)|(audio_effects_volume<<16)|(brightness_level<<20)|(dpad_rotation<<25)|((uint32_t)map_layout<<27)|(game.hp<=0?1u<<28:0);
+ uint32_t key=menu_mode|((audio_music_enabled?audio_music_volume:0)<<12)|(audio_effects_volume<<16)|(brightness_level<<20)|(dpad_rotation<<25)|((uint32_t)map_layout<<27)|(game.hp<=0?1u<<28:0);
  if(inventory_art_active==2&&panel_key==key){menu_cursor(frame);return;}
  if(menu_mode==1&&game.hp<=0&&!menu_choice)menu_choice=1;
  uint8_t lut[32];panel_begin(lut);
@@ -200,7 +200,7 @@ static UI_FN __attribute__((minsize)) void status_draw(const CharacterState *h,u
  char damage[16],life[16],mana[16],armor[12],aim[12],resist[3][8];char *at=quick_number(damage,low);*at++='-';at=quick_number(at,high);*at=0;
  at=quick_number(life,nums[13]);*at++='/';at=quick_number(at,nums[14]);*at=0;
  at=quick_number(mana,nums[15]);*at++='/';at=quick_number(at,nums[16]);*at=0;
- int ac=e.armor+e.stats[2]/5;at=armor;if(ac<0){*at++='-';ac=-ac;}*quick_number(at,(unsigned)ac)=0;
+ *quick_number(armor,game_armor_for(&e))=0;
  unsigned bow=e.weapon_flags&ITEM_BOW;int hit=pr->level+(bow?e.stats[2]:e.stats[2]/2)+50+(bow?(cls==0?10:cls==1?20:0):(cls==0?20:0))+e.to_hit;
  *quick_number(aim,hit>0?(unsigned)hit:0)=0;
  for(unsigned i=0;i<3;i++){unsigned r=e.resist[i==0?2:i==1?0:1];char *end=quick_number(resist[i],r);*end++='%';*end=0;}

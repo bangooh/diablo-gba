@@ -310,8 +310,9 @@ int game_controller_step(Game *g,unsigned held,unsigned pressed){
         if(!(pressed&KEY_A))g->attack_queued=2;
         g->target=-1;
     }
-    /* B casts the selected quick slot, once per press. It no longer holds aim. */
-    if(pressed&KEY_B){game_spell_request_selected(g);game_spell_control(g);return -1;}
+    /* A busy actor cannot start another cast. Keep processing the committed
+     * attack's one impact tick (or the current spell's release) on a B tap. */
+    if((pressed&KEY_B)&&!g->attack_wait){game_spell_request_selected(g);game_spell_control(g);return -1;}
     held&=~KEY_B;pressed&=~KEY_B;
     if(game_spell_control(g))return -1;
     if(g->hit_flash&&!g->area){if(g->attack_queued!=2)g->attack_queued=0;return -1;}

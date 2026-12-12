@@ -21,7 +21,7 @@ unsigned coop_enemy_total(const Game *g){
  if(coop_enemy_dirty){coop_enemy_count=0;for(unsigned i=0;i<MAX_ENEMIES;i++)if(g->enemies[i].alive==1)coop_enemy_indices[coop_enemy_count++]=(uint8_t)i;coop_enemy_dirty=0;}
  return coop_enemy_count;
 }
-void coop_region_clear(void){coop_region_request=(CoopRegionRequest){0};}
+void coop_region_clear(void){coop_region_request=(CoopRegionRequest){0};game_drop_notice_reset();}
 int coop_region_pending(void){return coop_region_request.pending;}
 int coop_request_region(unsigned destination,int x,int y,int owner){
  if((coop_cpu_mask&(1u<<coop_turn))||!coop_active||!coop_campaign_active||destination>REGION_BONE||owner<-1||owner>3)return 0;
@@ -93,6 +93,7 @@ static uint32_t hash_bytes(uint32_t h,const void *v,unsigned n){const uint8_t *p
 /* Campaign metadata is a cold ROM helper; keep the existing hot world hash
  * within the fixed24KiB IWRAM code budget. */
 static __attribute__((noinline)) uint32_t coop_world_checksum(uint32_t h,const Game *g){
+ h=hash_bytes(h,game_drop_notices,sizeof(game_drop_notices));
  if(coop_cpu_mask){h=hash_bytes(h,&coop_cpu_mask,sizeof(coop_cpu_mask));h=hash_bytes(h,cpu_dead_ticks,sizeof(cpu_dead_ticks));h=hash_bytes(h,cpu_heal_ticks,sizeof(cpu_heal_ticks));}
  if(coop_cpu_mask){h=hash_bytes(h,cpu_far_ticks,sizeof(cpu_far_ticks));h=hash_bytes(h,cpu_stuck_ticks,sizeof(cpu_stuck_ticks));}
  h=hash_bytes(h,&coop_members,sizeof(coop_members));h=hash_bytes(h,&campaign_seed,sizeof(campaign_seed));h=hash_bytes(h,&dungeon_level,sizeof(dungeon_level));

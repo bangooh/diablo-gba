@@ -249,6 +249,10 @@ __attribute__((section(".text.ui"))) void game_step(Game *g,unsigned held,unsign
     /* Capture before notices/cooldowns expire: this press belongs to the
      * action shown on the preceding frame, not a trigger revealed this tick. */
     int travel_prompt=(pressed&KEY_A)?game_travel_prompt(g):TRAVEL_NONE;
+    /* Update once per actor, after sampling the advertised action. A countdown
+     * stays expired when the 16-bit world clock wraps. */
+    DropNotice *recent=&game_drop_notices[coop_active?coop_turn:0];
+    if(recent->ticks)recent->ticks--;
 #endif
     #ifdef GRAPHICS_ASSETS
     if(!coop_active)g->ticks++;

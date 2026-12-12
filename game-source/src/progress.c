@@ -34,6 +34,10 @@ int game_progress_valid(const CharacterState *h){
 static unsigned remaining(const HeroProgress *p,unsigned cls){
  return limits[cls][0]-p->strength+limits[cls][1]-p->magic+limits[cls][2]-p->dexterity+limits[cls][3]-p->vitality;
 }
+int game_has_spendable_points(void){
+ /* A shrine can lower a capped stat later. Keep unspent points on the hero. */
+ return hero_progress.points&&remaining(&hero_progress,game_hero_class());
+}
 static void gain(CharacterState *h,unsigned ml,unsigned exp){
  HeroProgress *p=&h->progress;unsigned cls=h->reserved&255;
  if(h->hp<=0||cls>2||p->level<1||p->level>50)return;
