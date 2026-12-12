@@ -49,9 +49,16 @@ mGBA 0.10.5, 고정 시드 0x0978, 동일 입력, 준비 120 영상 프레임 �
 
 ## 소스 복구 및 재현
 
-이전 임시 작업 환경이 초기화되어 Git에 없던 최종0.9.7.9 소스를 그대로 회수하지 못했다. Git의 warrior-skin-hair 브랜치와 저장된 30색 실험 패키지의 기존 generated 에셋을 사용했고, 30색 레이어 코드는 포함하지 않았다. 계단/HUD 연동, 문 강조 갱신, UI 팔레트 깜빡임, 빈 타일 공유 검사는 기록에 따라 복원했다. 이전 ROM과 바이트 동일한 복구는 아니다. 복원된 기준 커밋은 `0e650cb`; 위 성능 표는 이 기준과 이번 변경의 비교이며 예전 배포 ROM과의 직접 비교가 아니다.
+이전 임시 작업 환경이 초기화되어 Git에 없던 최종0.9.7.9 소스를 그대로 회수하지 못했다. Git의 warrior-skin-hair 브랜치와 저장된 30색 실험 패키지의 기존 generated 에셋을 사용했고, 30색 레이어 코드는 포함하지 않았다. 계단/HUD 연동, 문 강조 갱신, UI 팔레트 깜빡임, 빈 타일 공유 검사는 기록에 따라 복원했다. 이전 ROM과 바이트 동일한 복구는 아니다. 표는 복원한 기준판 `c48399ad`와 개선판 `d7ad5ac0`을 비교한 결과다. 이전 배포 ROM과 직접 비교하지 않았다.
 
-재현: mGBA0.10.5로 tests/combat_stress_runner.c를 빌드하고 scripts/benchmark_combat_stress.py --zig /path/to/zig0.13 --runner /path/to/runner --output /new/private/directory 를 실행. 기존 private generated 에셋 필요. 공개 소스에는 에셋이나 ROM을 포함하지 않는다.
+재현하려면 기준판 커밋이 포함된 Git 이력과 비공개 에셋 폴더 `game-source/generated`가 필요하다. 공개 저장소에는 에셋이나 ROM을 포함하지 않는다. 아래 예시는 Linux에서 mGBA 0.10.5 공유 라이브러리를 빌드한 뒤 저장소 루트에서 실행한다. 경로는 각 환경에 맞게 지정하고 결과 폴더는 새 경로를 사용한다.
+
+```sh
+MGBA_SRC=/path/to/mgba-src
+MGBA_BUILD=/path/to/mgba-build
+cc -O2 -I"$MGBA_BUILD/include" -I"$MGBA_SRC/include" tests/combat_stress_runner.c -L"$MGBA_BUILD" -Wl,-rpath,"$MGBA_BUILD" -lmgba -o /tmp/combat-stress-runner
+python3 scripts/benchmark_combat_stress.py --zig /path/to/zig-0.13.0/zig --runner /tmp/combat-stress-runner --output /new/private/directory
+```
 
 본편 ROM SHA-256: `3df0d895f8e3f6eb1385af4ca181d1d3922aa42f7edbbb0f432b3f066c0c77f1`
 

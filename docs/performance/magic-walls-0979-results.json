@@ -1,5 +1,5 @@
 {
-  "baseline_ref": "0e650cb",
+  "baseline_ref": "c48399ad8337283c939cf4fa9fb4181a4921f416",
   "emulator": "mGBA 0.10.5",
   "warmup_video_frames": 120,
   "measured_video_frames": 1800,

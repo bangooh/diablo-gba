@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse,json,os,re,shutil,subprocess,sys
 p=argparse.ArgumentParser(description=__doc__)
 for k in ('zig','runner','output'):p.add_argument('--'+k,required=True)
-p.add_argument('--baseline-ref',default='0e650cb');p.add_argument('--generated',type=Path)
+p.add_argument('--baseline-ref',default='c48399ad8337283c939cf4fa9fb4181a4921f416');p.add_argument('--generated',type=Path)
 a=p.parse_args();root=Path(__file__).resolve().parents[1];out=Path(a.output).resolve();out.mkdir(parents=True,exist_ok=False)
 assets=a.generated or root/'game-source/generated'
 for label in ('before','after'):
