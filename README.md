@@ -19,14 +19,43 @@ Repository: https://github.com/bangooh/diablo-gba
 
 ### 0.9.7.9
 
-This revision keeps existing saves. If the newest character or current floor
-is invalid, **BACKUP HERO** can open the previous valid copy. Check your
-progress before saving again. All link players should use the same build.
+The save format is unchanged. Back up your save before updating and use the
+same build on every system in a link party. The quest placement fixes apply
+to newly generated floors. Existing saved floors keep their layout.
 
-The update also fixes missing Magic Rock and unreachable Book of Bone
-placements on newly generated floors, Town Portal arrival saves, co-op
-retries and combat timing. Both globes lose a stray gray streak. When a
-dagger and a potion drop together, their sounds now play in order.
+**Saves and progression**
+
+1. **Black Death and missing heroes.** Black Death can no longer reduce maximum life below 1 HP. This prevents an autosave that made the hero disappear from the list. If the newest copy has an invalid hero or current floor, **BACKUP HERO** can load an older valid copy.
+2. **Guest save failure.** If a guest fails to save while leaving, that guest keeps the same combat state as the host. Press **A** to retry or **B** to return to the menu.
+3. **Co-op stairs.** A loot notice could make one system interpret the same **A** press as a request to descend while the other stayed put. Both systems now use the acting player's **Down to Level** prompt.
+4. **Magic Rock on floor 5.** When Valor and Magic Rock are both active, the game reserves space for the rock stand. In 421 maps with both quests, the number missing the rock fell from **89 to 0**.
+
+**Combat and dungeon travel**
+
+5. **Book of Bone on floor 6.** The game checks for a walkable route from the entrance to a tile within reach of the book. In 1,200 maps, inaccessible books fell from **4 to 0**.
+6. **Town Portal.** Autosaves now record the actual arrival tile in both directions. If the dungeon landing is blocked, the game checks adjacent tiles before committing the move.
+7. **B during an attack.** Pressing **B** at the instant of a melee hit or bow release no longer cancels the hit or arrow.
+8. **Shared experience.** Stone Curse and Telekinesis preserve earlier hits by other players. In an equal-level test worth 100 XP, the first attacker and the player who landed the killing blow went from **0 and 100 XP to 50 XP each**.
+9. **Arrows against petrified enemies.** Arrows reaching a petrified target no longer roll for a miss. In the same 100-shot test, hits rose from **44 to 100**. Walls still block arrows.
+10. **Acid pools.** Pools form on the last open tile before a wall or closed door. Closing a door clears the pool on its tile. If all projectile slots are full, a player's arrow can replace the pool closest to expiring.
+11. **Golem and Fire Wall.** When a player leaves, the game immediately checks which spells remain active. Other players' golems and fire walls keep working without a gap.
+
+**Interface and loot**
+
+12. **Spellbook costs.** Blood Star and Bone Spirit now show the actual mana and life costs, including the extra mana required with Mana Shield.
+13. **Armor class.** The character screen and combat now use the same minimum armor class of zero. The stat button also stays hidden when no attribute can be raised.
+14. **Music volume.** Switching between volume 1 and mute immediately updates the displayed setting in both directions.
+15. **Death menu.** Pressing **R** after death no longer brings back a previous save message.
+16. **Solo loot.** New single-player book and scroll drops exclude Heal Other and Resurrect. In a floor 2 test, these spells appeared in **0 of 8,163** eligible drops, down from **1,489**. Existing items and co-op loot remain unchanged.
+
+[See the test conditions and results](docs/VALIDATION.md#sixteen-fixes-in-0979).
+Recovery needs a surviving valid copy. The reported EZ-Flash Omega save
+loss after powering off and physical link-cable play remain unverified.
+
+**Other changes in 0.9.7.9**
+
+Removed three stray gray pixels from each globe. When a dagger and a potion drop
+together, their sounds now play in order.
 
 At dungeon stairs, **A** takes you down only when `DOWN TO LEVEL` appears.
 Doors open and close with less delay, and crowded fights with spells and

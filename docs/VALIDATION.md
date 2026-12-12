@@ -9,8 +9,73 @@ identical hashes on repeat. Both passed header, ELF and static memory checks.
 All 1,410 linked asset references matched their input bytes in each ROM.
 The release builds exclude benchmark controls.
 
-### Checks for the revised 0.9.7.9 build
+### Sixteen fixes in 0.9.7.9
 
+The numbers here match the [English](../README.md) and [Korean](../README-KO.md)
+change lists. Both builds carry the same version label. The initial source was
+[8e54019](https://github.com/bangooh/diablo-gba/commit/8e54019ed069405ec74f80a3fb5992195b297072).
+The [revised build record](BUILD-0.9.7.9.json) identifies the new Standard and
+EZ4 ROMs by SHA-256. The counts below describe controlled tests. They do not
+estimate the frequency of these issues in normal play.
+
+#### Saves and progression
+
+| # | Test | Initial behavior | Revised result |
+|---|---|---|---|
+| 1 | Level 2 Sorcerer with Mana Shield, 31 unblocked Black Death hits | Maximum life fell to 1/64 HP internally. An autosave could leave the hero missing on reload. | Maximum life stopped at 1 HP. Manual save, autosave and reload succeeded. |
+| 2 | Simulate a failed save while a guest tries to leave | Only the guest reset combat state. The two peers' checksums diverged. | The checksums stayed equal. The guest could retry with A or return to the menu with B. |
+| 3 | Replay the same A press near the stairs with a loot notice for one player | One peer requested another floor while the other did not. | Both peers agreed on the acting player's prompt and travel request, including at 99, 100, 65,535 and 65,536 ticks. |
+| 4 | Floor 5 with both Valor and Magic Rock active | 89 of 421 maps lacked the rock stand. | 0 of 421 lacked it after reserving space for the quest objects. |
+
+The Standard mGBA test loaded a valid earlier save and also tested two copies
+where the newer one had a valid checksum but an invalid hero. **BACKUP HERO**
+opened the older valid copy. The 128 KiB image stayed identical until the next
+save. That save preserved the older 64 KiB bank. The EZ4 page model covered
+16 interrupted writes and two pages pointing to the same memory. Recovery
+requires a valid copy. We have not established the cause of the EZ-Flash
+Omega report of lost progress after powering off.
+
+#### Combat and dungeon travel
+
+| # | Test | Initial behavior | Revised result |
+|---|---|---|---|
+| 5 | Reach an interaction tile beside the Book of Bone on floor 6 | 4 of 1,200 maps failed, at seeds 9, 653, 900 and 1081. | 0 of 1,200 failed. The book and entrance were reachable. |
+| 6 | Save and reload immediately after using a Town Portal in either direction | The saved position could differ from the actual landing. | Position and movement state matched the landing. A blocked arrival with no safe neighbor left the origin and portal intact. |
+| 7 | Press B on impact and one tick to either side, testing melee and bow attacks | On the impact tick, the hit or arrow disappeared. | Each attack produced one hit or arrow. The rejected spell did not fire later or spend mana. |
+| 8 | Two equal-level players, 100 XP. Player 1 hit first, then player 2 used Stone Curse or Telekinesis and killed the target. | Player 1 received 0 XP and player 2 received 100. | Each received 50 XP with either spell. A new monster in the same slot inherited no credit. |
+| 9 | Fire 100 arrows at a petrified enemy with the same random sequence | 44 hits, 56 misses. | 100 hits, 0 misses. A separate wall obstruction still blocked the arrow. |
+| 10 | Acid hitting walls or doors, closing a door and filling the eight projectile slots | Pools could occupy an impassable tile and leave no free slot for a bow shot. | Pools stayed on open ground. A closing door cleared only its own tile. With no free slot, a bow shot could reclaim the shortest-lived pool. |
+| 11 | Remove player 2, 3 or 4 while the host has a Golem and Fire Wall | Removing player 2 temporarily hid the golem from collision checks. Removing player 3 interrupted Fire Wall detection. | Both effects remained detectable immediately after each departure. The departing player's effects were removed. |
+
+The two floor tests used campaign seeds 1–1,200. Only 421 of those had both
+quests on floor 5. These placement fixes apply when generating a new floor.
+An existing saved floor keeps its objects and progress.
+
+#### Interface and loot
+
+| # | Test | Initial behavior | Revised result |
+|---|---|---|---|
+| 12 | Level 1 Blood Star and Bone Spirit without a class discount | The spellbook showed only the base mana cost. | Blood Star showed 25 MP and 5 HP. Bone Spirit showed 24 MP and 6 HP. With Mana Shield each showed and spent 30 MP. |
+| 13 | Equip The Celestial Star on a starting Warrior | The screen showed −4 armor while combat used 0. | Both used 0. Separate checks covered the stat button at each class cap. |
+| 14 | Switch between music volume 1 and Off in both directions | The label could keep the old setting. | The label updated immediately in both directions in mGBA. |
+| 15 | Press R on the death menu | R could reopen a stale save message. | The death menu stayed open. The shortcut still worked while alive. |
+| 16 | Single player, floor 2, level 3 monster. Scan two million item seeds and count only the 8,163 eligible book and scroll drops. | 1,489 of 8,163 rolled Heal Other or Resurrect. | 0 of 8,163 rolled either spell. A separate test compared 16,384 paired solo and co-op rolls. |
+
+The host tests run game code on a development computer. The co-op tests
+simulate peers, and the Standard mGBA run used a four-member CPU party.
+Neither test covers a physical link cable. The two ROM variants use the same
+save layout as the initial release.
+
+The [core test runner](../scripts/test_core.py) includes regression cases for
+[saves](../tests/test_flash.c), [co-op](../tests/test_coop_consistency.c),
+[portals](../tests/test_portal_save.py), [combat](../tests/test_combat_regressions.c),
+[menus and spells](../tests/test_ui_consistency.c) and [items](../tests/test_item_consistency.c).
+To repeat the full dungeon sweep with generated assets available, run
+`python3 tests/test_quest_generation.py --seeds 1200`.
+
+#### Other checks in this revision
+
+- **Globes.** The renderer test checks both lower-right arcs at all 29 fill heights.
 - **Drop audio.** An mGBA test opened a medium chest on a controlled
   first-floor map. The dagger and mana potion used to produce only the
   potion cue. The revised mixer played 28 then 27. A separate injected
@@ -18,20 +83,6 @@ The release builds exclude benchmark controls.
   frames 0, 54 and 116. Inventory and monster drops retained the normal
   dagger sound. Host tests cover both orders, repeated sounds, the
   three-kind limit, pickup priority and co-op scheduling.
-- **Saves.** In mGBA, Standard loaded a valid save from the initial build
-  and recovered an older copy when the latest character had invalid
-  maximum life. The 128 KiB image stayed unchanged until the next save.
-  After that save, the previous valid 64 KiB bank was still intact.
-  A host test of the life drain handled 31 Black Death hits at level 2.
-  The EZ4 page model also tested 16 interrupted writes and page aliasing.
-- **Travel and quests.** Host tests check saved portal positions, blocked
-  destinations, retry and stair arrivals. In seeds 1–1,200, all 421 floor 5
-  maps with both quests placed Magic Rock, and all 1,200 floor 6 maps had
-  reachable books and entrances. Existing saved floors are preserved.
-- **Combat and display.** Host checks cover attack timing, shared experience,
-  petrified targets and acid pools. The globe renderer tests both colors at
-  all 29 fill heights. In mGBA, Standard also ran a four-member CPU party.
-  These controlled tests do not establish real link timing.
 
 ### Measurements from the initial 0.9.7.9 build
 

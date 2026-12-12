@@ -21,14 +21,43 @@ notices are preserved.
 
 #### 0.9.7.9
 
-This revision keeps existing saves. If the newest character or current floor
-is invalid, **BACKUP HERO** can open the previous valid copy. Check your
-progress before saving again. All link players should use the same build.
+The save format is unchanged. Back up your save before updating and use the
+same build on every system in a link party. The quest placement fixes apply
+to newly generated floors. Existing saved floors keep their layout.
 
-The update also fixes missing Magic Rock and unreachable Book of Bone
-placements on newly generated floors, Town Portal arrival saves, co-op
-retries and combat timing. Both globes lose a stray gray streak. When a
-dagger and a potion drop together, their sounds now play in order.
+**Saves and progression**
+
+1. **Black Death and missing heroes.** Black Death can no longer reduce maximum life below 1 HP. This prevents an autosave that made the hero disappear from the list. If the newest copy has an invalid hero or current floor, **BACKUP HERO** can load an older valid copy.
+2. **Guest save failure.** If a guest fails to save while leaving, that guest keeps the same combat state as the host. Press **A** to retry or **B** to return to the menu.
+3. **Co-op stairs.** A loot notice could make one system interpret the same **A** press as a request to descend while the other stayed put. Both systems now use the acting player's **Down to Level** prompt.
+4. **Magic Rock on floor 5.** When Valor and Magic Rock are both active, the game reserves space for the rock stand. In 421 maps with both quests, the number missing the rock fell from **89 to 0**.
+
+**Combat and dungeon travel**
+
+5. **Book of Bone on floor 6.** The game checks for a walkable route from the entrance to a tile within reach of the book. In 1,200 maps, inaccessible books fell from **4 to 0**.
+6. **Town Portal.** Autosaves now record the actual arrival tile in both directions. If the dungeon landing is blocked, the game checks adjacent tiles before committing the move.
+7. **B during an attack.** Pressing **B** at the instant of a melee hit or bow release no longer cancels the hit or arrow.
+8. **Shared experience.** Stone Curse and Telekinesis preserve earlier hits by other players. In an equal-level test worth 100 XP, the first attacker and the player who landed the killing blow went from **0 and 100 XP to 50 XP each**.
+9. **Arrows against petrified enemies.** Arrows reaching a petrified target no longer roll for a miss. In the same 100-shot test, hits rose from **44 to 100**. Walls still block arrows.
+10. **Acid pools.** Pools form on the last open tile before a wall or closed door. Closing a door clears the pool on its tile. If all projectile slots are full, a player's arrow can replace the pool closest to expiring.
+11. **Golem and Fire Wall.** When a player leaves, the game immediately checks which spells remain active. Other players' golems and fire walls keep working without a gap.
+
+**Interface and loot**
+
+12. **Spellbook costs.** Blood Star and Bone Spirit now show the actual mana and life costs, including the extra mana required with Mana Shield.
+13. **Armor class.** The character screen and combat now use the same minimum armor class of zero. The stat button also stays hidden when no attribute can be raised.
+14. **Music volume.** Switching between volume 1 and mute immediately updates the displayed setting in both directions.
+15. **Death menu.** Pressing **R** after death no longer brings back a previous save message.
+16. **Solo loot.** New single-player book and scroll drops exclude Heal Other and Resurrect. In a floor 2 test, these spells appeared in **0 of 8,163** eligible drops, down from **1,489**. Existing items and co-op loot remain unchanged.
+
+[See the test conditions and results](docs/VALIDATION.md#sixteen-fixes-in-0979).
+Recovery needs a surviving valid copy. The reported EZ-Flash Omega save
+loss after powering off and physical link-cable play remain unverified.
+
+**Other changes in 0.9.7.9**
+
+Removed three stray gray pixels from each globe. When a dagger and a potion drop
+together, their sounds now play in order.
 
 At dungeon stairs, **A** takes you down only when `DOWN TO LEVEL` appears.
 Doors open and close with less delay, and crowded fights with spells and
@@ -166,14 +195,44 @@ DevilutionX와 team Mupung에 특별히 감사드립니다.
 
 #### 0.9.7.9
 
-기존 저장 형식을 유지합니다. 최신 캐릭터나 현재 층 데이터가 잘못됐을 때
-이전 정상 저장본이 남아 있으면 **BACKUP HERO**로 불러올 수 있습니다.
-진행 상황을 확인한 뒤 다시 저장하세요. 링크 플레이는 모두 같은 빌드를 사용하세요.
+기존 저장 형식을 유지합니다. 업데이트 전에 저장 파일을 백업하고 링크 플레이 시에는
+모두 같은 빌드를 사용하세요. 퀘스트 배치 수정은 새로 생성하는 층에 적용됩니다.
+이미 저장된 층의 배치는 그대로 유지됩니다.
 
-새로 생성하는 5층에서 마법의 돌이 누락되거나 6층에서 뼈의 책에 접근할 수 없던
-문제를 수정했습니다. 타운 포털 자동저장 좌표, 협동 저장 재시도와 전투 판정을
-바로잡았습니다. 체력과 마나 수정구의 회색 자국을 제거하고, 대거와 물약이
-함께 떨어질 때 두 효과음이 순서대로 나도록 변경했습니다.
+**저장과 게임 진행**
+
+1. **블랙 데스 피격 후 캐릭터가 사라지던 문제** — 최대 체력이 1 HP 아래로 내려가 자동저장본을 불러올 수 없던 문제를 고쳤습니다. 최신 캐릭터나 현재 층 데이터가 잘못됐을 때 이전 정상 저장본이 남아 있으면 **BACKUP HERO**로 불러올 수 있습니다.
+2. **게스트 저장 실패** — 게스트가 저장 후 나가기에 실패해도 해당 기기의 전투 상태가 초기화되지 않습니다. **A**로 다시 저장하거나 **B**로 메뉴에 돌아갈 수 있습니다.
+3. **협동 플레이 중 계단 진입** — 전리품 안내 때문에 같은 **A** 입력을 한 기기에서만 층 이동 요청으로 처리하던 문제를 고쳤습니다. 이제 양쪽 기기 모두 버튼을 누른 플레이어의 **Down to Level** 표시를 기준으로 판단합니다.
+4. **5층 마법의 돌 누락** — Valor와 Magic Rock이 함께 활성화되면 돌 받침대 자리를 미리 확보합니다. 두 퀘스트가 겹친 421개 맵에서 돌이 빠진 경우가 **89건에서 0건**으로 줄었습니다.
+
+**전투와 던전 이동**
+
+5. **6층 뼈의 책 접근 불가** — 입구에서 책을 읽을 수 있는 칸까지 걸어갈 수 있는지 확인한 뒤 책을 배치합니다. 1,200개 맵에서 접근할 수 없던 경우가 **4건에서 0건**으로 줄었습니다.
+6. **타운 포털 자동저장** — 마을과 던전 양쪽 모두 실제 도착한 위치를 저장합니다. 던전 도착 지점이 막혀 있으면 인접 칸을 먼저 확인합니다.
+7. **공격 중 B 입력** — 근접 공격이 적중하거나 화살이 발사되는 순간에 **B**를 눌러도 진행 중인 공격이 사라지지 않습니다.
+8. **협동 경험치 분배** — 석화나 염동력을 써도 다른 플레이어의 타격 기록을 유지합니다. 같은 레벨의 두 명이 참여한 시험에서 처치자가 독식하던 경험치 100을 **각각 50씩** 받았습니다.
+9. **석화된 적에 대한 활 명중** — 석화된 적까지 도달한 화살은 빗나가지 않습니다. 같은 조건으로 100발을 쐈을 때 명중 횟수가 **44회에서 100회**로 늘었습니다. 벽은 여전히 화살을 막습니다.
+10. **산성 웅덩이** — 벽이나 닫힌 문 앞의 마지막 빈칸에 웅덩이가 생깁니다. 문을 닫으면 해당 칸의 웅덩이만 사라집니다. 투사체 슬롯이 가득 찼을 때는 가장 먼저 사라질 웅덩이 자리에 플레이어의 화살을 할당할 수 있습니다.
+11. **파티원 이탈 후 골렘·파이어 월 판정** — 이탈한 플레이어의 주문을 제거한 직후 남은 주문을 다시 확인합니다. 다른 플레이어의 골렘과 파이어 월 판정이 일시적으로 빠지던 문제를 고쳤습니다.
+
+**화면 표시와 전리품**
+
+12. **마법책 비용** — 블러드 스타와 본 스피릿의 실제 마나·체력 소모량을 표시합니다. 마나 실드가 켜졌을 때 필요한 추가 마나도 반영합니다.
+13. **캐릭터 화면 방어도** — 표시값과 전투 계산 모두 방어도의 최솟값을 0으로 통일했습니다. 더 올릴 능력치가 없으면 분배 버튼도 숨깁니다.
+14. **음악 음소거** — 음량 1단계와 음소거 사이를 전환하면 양방향 모두 표시가 바로 바뀝니다.
+15. **사망 메뉴** — 사망 후 **R**을 눌렀을 때 이전 저장 메시지가 다시 표시되던 문제를 고쳤습니다.
+16. **싱글플레이 전리품** — 새로 떨어지는 마법책과 두루마리에서 협동 전용 주문인 힐 아더와 레저렉션을 제외했습니다. 2층 시험에서 마법책·두루마리 8,163개 중 두 주문이 나온 경우가 **1,489건에서 0건**으로 줄었습니다. 기존 소지품과 협동 전리품은 그대로 유지합니다.
+
+[시험 조건과 수정 전후 결과](docs/VALIDATION.md#sixteen-fixes-in-0979)를 확인할 수 있습니다.
+저장 복구에는 정상 저장본이 하나 이상 필요합니다. EZ-Flash Omega에서 전원을 껐다 켠 뒤
+저장이 사라진다는 제보와 이번 결함의 원인이 같은지는 확인하지 못했습니다.
+실기 링크 케이블 검증도 남아 있습니다.
+
+**0.9.7.9의 다른 변경 사항**
+
+체력과 마나 수정구의 회색 자국을 제거하고, 대거와 물약이 함께 떨어질 때
+두 효과음이 순서대로 나도록 변경했습니다.
 
 계단 근처에서 `DOWN TO LEVEL` 안내가 보일 때만 **A**를 눌러 아래층으로
 내려갈 수 있습니다. 문을 열고 닫을 때의 지연을 줄이고 마법과 투사체가
