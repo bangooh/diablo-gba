@@ -103,6 +103,12 @@ def main():
                     mask = current
                 assert mask == current
                 low = 12 if side==0 else 17
+                # The lower-right arc follows the glass, surface or liquid
+                # gradient at each height, without a fixed grey glint.
+                for x, y in ((25, 23), (24, 24), (23, 25)):
+                    line = 30 - level
+                    expected = 6 if y < line else low + (2 if y == line else 1)
+                    assert raw[32*y+x] == expected, (side, level, x, y)
                 coverage.append(sum(low<=p<low+5 for p in raw))
             # Each colored rim is present even when empty. Count liquid growth
             # relative to the dry rendering, not every liquid-color-role pixel.
