@@ -97,7 +97,6 @@ GLOBE_FN void globe_render(uint8_t *out,unsigned side,unsigned level,const uint8
                        (y==10&&x>=21&&x<=23))c=y>=line?liquid+4:7;
                     if((y==8&&(x==21||x==23))||(y==9&&x>=21&&x<=23))c=3;
                     if(y==8&&x==22)c=9;
-                    if(y>=23&&y<=25&&x==29-glass)c=6;
                 }
                 ink=colors[c];
             }
