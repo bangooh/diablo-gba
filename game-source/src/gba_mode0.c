@@ -192,10 +192,6 @@ _Static_assert(TOWN_MAP_NPC_OAM+NPC_COUNT<=TOWN_ACTOR_OAM,"town minimap markers 
 static uint16_t oam[128*4] __attribute__((aligned(4)));
 static Obj objects[84];
 static int object_count,cam_x,cam_y;
-/* Stable descending depth order. Shift one-byte indices rather than whole
- * objects when projectile-heavy frames fill the OAM plan. Equal depths keep
- * submission order, including corpses, spells and multi-part effects. */
-
 static unsigned quest_tile_ready;
 static int last_frame[13];
 static const uint8_t *last_asset[13];
@@ -248,8 +244,21 @@ static inline unsigned map_corner(void){return map_layout==OPTIONS_MAP_RIGHT;}
  * functions whose Thumb build does not push large helpers into IWRAM
  * (Clang does not inline across ARM/Thumb). */
 #define THUMB_FN __attribute__((target("thumb")))
-
-
+#include "lightning_trail.h"
+/* Stable descending depth order. Shift one-byte indices rather than whole
+ * objects when projectile-heavy frames fill the OAM plan. Equal depths keep
+ * submission order, including corpses, spells and multi-part effects. */
+/* This hot sort stays in IWRAM: ROM placement regressed light scenes. */
+THUMB_FN static __attribute__((noinline)) void object_order_indices(const Obj *source,unsigned count,uint8_t *order){
+ for(unsigned i=0;i<count;i++){
+  int depth=source[i].depth;unsigned low=0,high=i;
+  while(low<high){unsigned middle=(low+high)/2;
+   if(source[order[middle]].depth>=depth)low=middle+1;else high=middle;
+  }
+  for(unsigned j=i;j>low;j--)order[j]=order[j-1];
+  order[low]=(uint8_t)i;
+ }
+}
 #include "../generated/town_shortcuts.inc"
 #include "../generated/town_well.inc"
 #ifndef LIGHT_HARDWARE
@@ -1821,7 +1830,12 @@ static UI_FN unsigned persistent_image(unsigned index,unsigned spell,unsigned fr
  unsigned native_frame=0,cls=game_spell_effect_pose(index,frame,&native_frame);return cls?(cls<<8)|(native_frame+1):spell_image(spell_effect_class[spell],frame);
 }
 THUMB_FN static UI_FN void draw_spell_effects(unsigned frame){
- uint16_t arrows[MAX_ARROWS]={0},bolts[MAX_SPELL_BOLTS]={0};uint8_t effects[SPELL_EFFECT_VIEWS]={0};
+ uint16_t arrows[MAX_ARROWS]={0},bolts[MAX_SPELL_BOLTS]={0},effects[SPELL_EFFECT_VIEWS]={0};
+ /* Pure presentation queries are stable until this draw finishes. Coordinates
+  * come from int16 projectile state or byte map cells and fit signed16 world
+  * pixels. Only initialized, admitted images are read after atlas planning. */
+ int16_t arrow_xy[MAX_ARROWS][2],bolt_xy[MAX_SPELL_BOLTS][2],effect_xy[SPELL_EFFECT_VIEWS][2];
+ _Static_assert(4*(MAX_ARROWS+MAX_SPELL_BOLTS+SPELL_EFFECT_VIEWS)+SPELL_EFFECT_VIEWS==516,"effect query cache stack delta");
  unsigned portal=spell_image(10,frame),shield=spell_image(11,0),phase=coop_active||game.paused?0:projectile_phase;
  EffectPlan plan={0};int x,y;
  unsigned red=0;int redx=0,redy=0;
@@ -1840,36 +1854,40 @@ THUMB_FN static UI_FN void draw_spell_effects(unsigned frame){
    unsigned visual=spell?spell:((a->direction&(HOSTILE_PROJECTILE|HOSTILE_FARROW))==(HOSTILE_PROJECTILE|HOSTILE_FARROW)?SPELL_FIREBOLT:a->fire?1:a->lightning?3:0);
    int wx,wy;projectile_world(a,spell,&wx,&wy);if(wx<cam_x-32||wx>cam_x+272||wy<cam_y-16||wy>cam_y+208)continue;
    unsigned cls=visual==MONSTER_MISSILE_ACID?((a->direction&HOSTILE_BURST)?48:23+(a->direction&15)):visual==MONSTER_MISSILE_MAGMA?39+((a->direction&15)/2):spell_art_class(visual,(a->direction&HOSTILE_BURST)?0:a->vx,(a->direction&HOSTILE_BURST)?0:a->vy);
+   arrow_xy[i][0]=(int16_t)wx;arrow_xy[i][1]=(int16_t)wy;
    arrows[i]=visual?spell_image(cls,frame):0xf000|(a->direction&15);effect_plan_add(&plan,arrows[i]);
   }
   if(game_spell_bolts_active())for(unsigned i=0;i<MAX_SPELL_BOLTS;i++){
    int wx,wy;unsigned spell=game_spell_bolt_world(i,projectile_phase,&wx,&wy);
    if(!spell||wx<cam_x-32||wx>cam_x+272||wy<cam_y-16||wy>cam_y+208)continue;
+   bolt_xy[i][0]=(int16_t)wx;bolt_xy[i][1]=(int16_t)wy;
    bolts[i]=spell_image(spell_art_class(spell,game_spell_bolts[i].vx,game_spell_bolts[i].vy),frame);effect_plan_add(&plan,bolts[i]);
   }
   if(game_spell_effects_active())for(unsigned i=0;i<SPELL_EFFECT_VIEWS;i++){
    int wx,wy;unsigned spell=game_spell_effect_view_phase(i,phase,&wx,&wy);
    if(!spell||wx<cam_x-32||wx>cam_x+272||wy<cam_y-16||wy>cam_y+208)continue;
-   effects[i]=(uint8_t)spell;effect_plan_spell(&plan,persistent_image(i,spell,frame));
+   effect_xy[i][0]=(int16_t)wx;effect_xy[i][1]=(int16_t)wy;
+   effects[i]=(uint16_t)persistent_image(i,spell,frame);effect_plan_spell(&plan,effects[i]);
   }
  }
  effect_plan_commit(&plan);
  for(unsigned i=0;i<MAX_ARROWS;i++)if(arrows[i]){
-  const Arrow *a=&game_arrows[i];unsigned spell=(a->direction&64)?a->fire:0,tile=effect_plan_tile(&plan,arrows[i]);
-  int wx,wy;projectile_world(a,spell,&wx,&wy);
+  unsigned tile=effect_plan_tile(&plan,arrows[i]);
+  int wx=arrow_xy[i][0],wy=arrow_xy[i][1];
   if((arrows[i]&0xf000)!=0xf000)add_spell_obj(wx,wy,tile,arrows[i]>>8);
   else if(tile!=EFFECT_TILE_NONE)add_obj(wx-cam_x-8,wy-cam_y-32,wy,tile,3,0,1);
  }
  for(unsigned i=0;i<MAX_SPELL_BOLTS;i++)if(bolts[i]){
-  int wx,wy;unsigned spell=game_spell_bolt_world(i,projectile_phase,&wx,&wy);unsigned tile=effect_plan_tile(&plan,bolts[i]);
-  if(spell==SPELL_LIGHTNING||spell==SPELL_CHAIN){const SpellBolt *a=&game_spell_bolts[i];int dx=(a->vx-a->vy)*16,dy=(a->vx+a->vy)*8;int ax=dx<0?-dx:dx,ay=dy<0?-dy:dy,norm=ax>ay?ax:ay;if(!norm)norm=1;
-   const SpellCast *cast=&game_spell_casts[a->cast-1];unsigned age=50; /* limited by traveled distance from the cast */
-   age=(spell==SPELL_CHAIN?50:100)-cast->ticks;unsigned count=coop_active?1:age<4?age+1:4;
-   for(unsigned n=0;n<count;n++)add_spell_obj(wx-dx*(int)(n*10)/norm,wy-dy*(int)(n*10)/norm,tile,bolts[i]>>8);
+  int wx=bolt_xy[i][0],wy=bolt_xy[i][1];unsigned spell=game_spell_casts[game_spell_bolts[i].cast-1].spell,tile=effect_plan_tile(&plan,bolts[i]);
+  if(spell==SPELL_LIGHTNING||spell==SPELL_CHAIN){const SpellBolt *a=&game_spell_bolts[i];
+   const SpellCast *cast=&game_spell_casts[a->cast-1];
+   unsigned age=(spell==SPELL_CHAIN?50:100)-cast->ticks,count=coop_active?1:age<4?age+1:4;
+   int offsets[4][2];lightning_trail_offsets(a->vx,a->vy,count,offsets);
+   for(unsigned n=0;n<count;n++)add_spell_obj(wx-offsets[n][0],wy-offsets[n][1],tile,bolts[i]>>8);
   }else add_spell_obj(wx,wy,tile,bolts[i]>>8);
  }
  for(unsigned i=0;i<SPELL_EFFECT_VIEWS;i++)if(effects[i]){
-  int wx,wy;unsigned spell=game_spell_effect_view_phase(i,phase,&wx,&wy),key=persistent_image(i,spell,frame);
+  int wx=effect_xy[i][0],wy=effect_xy[i][1];unsigned key=effects[i];
   draw_spell_image(&plan,wx,wy,key);
  }
  for(unsigned owner=0;owner<4;owner++)if(game_spell_portal_at(&game,owner,&x,&y))draw_spell_image(&plan,(game.area?1536:DUNGEON_ORIGIN)+(x-y)*16,(game.area?128:72)+(x+y)*8,portal);
@@ -2150,12 +2168,13 @@ static void draw(unsigned frame){
     death_sprite_draw();draw_spell_effects(frame);
     /* Old saves keep their original collision map and a small exit marker. */
     if(!game.area && !game.map[3][0])add_obj(248-cam_x,88-cam_y,90,880,3,0,1);
-    for(int i=1;i<object_count;i++){Obj v=objects[i];int j=i;while(j>0&&objects[j-1].depth<v.depth){objects[j]=objects[j-1];j--;}objects[j]=v;}
+    uint8_t object_order[84];
+    object_order_indices(objects,(unsigned)object_count,object_order);
     for(int i=0;i<128;i++)oam[i*4]=0x0200;
     gameplay_hud();
     for(int i=0;i<object_count;i++){
         int n=i+(game.area?TOWN_ACTOR_OAM:42);
-        Obj *o=&objects[i];oam[n*4]=(uint16_t)((o->y&255)|(o->x_pal_shape&0xe000));
+        Obj *o=&objects[object_order[i]];oam[n*4]=(uint16_t)((o->y&255)|(o->x_pal_shape&0xe000));
         oam[n*4+1]=(uint16_t)((o->x_pal_shape&511)|(o->tile_size&0xc000));
         oam[n*4+2]=(uint16_t)((o->tile_size&1023)|(2<<10)|(((o->x_pal_shape>>9)&15)<<12));oam[n*4+3]=0;
     }

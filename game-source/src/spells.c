@@ -1,6 +1,7 @@
 #include "game.h"
 #include "coop.h"
 #include "world_rooms.h"
+#include "projectile_walk_cache.h"
 /* Retail spelldat.cpp IDs are preserved, including holes for unused spells.
  * book=0 is not obtainable from a book. No Hellfire-only spells are exposed. */
 const SpellDef spell_defs[SPELL_MAX+1]={
@@ -518,12 +519,13 @@ void game_spell_projectiles_step(Game *g){
  /* A stack-local cell hash preserves ascending monster order. Rebuild after
   * damage because death/knockback/teleport may move or spawn monsters. */
  uint8_t heads[64],next[MAX_ENEMIES];unsigned dirty=1,previous=coop_turn;
+ ProjectileWalkCache walk_cache;unsigned walk_dirty=1;
  for(unsigned group=0;group<MAX_SPELL_CASTS;group++)if(game_spell_casts[group].ticks)game_spell_casts[group].ticks--;
  for(unsigned i=0;i<MAX_SPELL_BOLTS;i++){
   SpellBolt *a=&game_spell_bolts[i];if(!a->cast)continue;SpellCast *m=&game_spell_casts[a->cast-1];unsigned s=m->spell;
   if(!m->ticks){bolt_remove(a);continue;}
   int x=(a->x+128)>>8,y=(a->y+128)>>8;
-  if(s==SPELL_INFERNO){if(!(m->ticks%4)){effect_owner_enter(g,m->owner);blast(g,x,y,m->power,s,0);dirty=1;}continue;}
+  if(s==SPELL_INFERNO){if(!(m->ticks%4)){effect_owner_enter(g,m->owner);blast(g,x,y,m->power,s,0);dirty=walk_dirty=1;}continue;}
   if(s==SPELL_ELEMENTAL||s==SPELL_BONE_SPIRIT){
    int t=a->target;
    if(t<0||t>=MAX_ENEMIES||g->enemies[t].alive!=1||game_enemy_hidden(g,t)||abs_i(g->enemies[t].x-x)>8||abs_i(g->enemies[t].y-y)>8)t=nearest(g,x,y,8);
@@ -534,8 +536,9 @@ void game_spell_projectiles_step(Game *g){
   for(int step=1;step<=4&&a->cast;step++){
    a->x=ox+a->vx*step/4;a->y=oy+a->vy*step/4;x=(a->x+128)>>8;y=(a->y+128)>>8;
    if(x==a->last_x&&y==a->last_y)continue;
-   if(!game_walkable(g,x,y)||(x!=a->last_x&&y!=a->last_y&&(!game_walkable(g,x,a->last_y)||!game_walkable(g,a->last_x,y)))){
-    if(s==SPELL_FIREBALL||s==SPELL_ELEMENTAL){effect_owner_enter(g,m->owner);if(s==SPELL_FIREBALL)fireball_blast(g,a->last_x,a->last_y,m->power);else blast(g,a->last_x,a->last_y,m->power,s,1);persistent_add(SPELL_FIREBALL,0,0,a->last_x,a->last_y,15);dirty=1;}bolt_remove(a);break;}
+   if(walk_dirty){projectile_walk_clear(&walk_cache);walk_dirty=0;}
+   if(!projectile_walkable(&walk_cache,g,x,y)||(x!=a->last_x&&y!=a->last_y&&(!projectile_walkable(&walk_cache,g,x,a->last_y)||!projectile_walkable(&walk_cache,g,a->last_x,y)))){
+    if(s==SPELL_FIREBALL||s==SPELL_ELEMENTAL){effect_owner_enter(g,m->owner);if(s==SPELL_FIREBALL)fireball_blast(g,a->last_x,a->last_y,m->power);else blast(g,a->last_x,a->last_y,m->power,s,1);persistent_add(SPELL_FIREBALL,0,0,a->last_x,a->last_y,15);dirty=walk_dirty=1;}bolt_remove(a);break;}
    a->last_x=x;a->last_y=y;
    if(dirty){for(unsigned bucket=0;bucket<64;bucket++)heads[bucket]=255;
     for(int j=MAX_ENEMIES-1;j>=0;j--)if(g->enemies[j].alive==1){unsigned bucket=(g->enemies[j].x*3u+g->enemies[j].y)&63;next[j]=heads[bucket];heads[bucket]=(uint8_t)j;}dirty=0;}
@@ -546,7 +549,7 @@ void game_spell_projectiles_step(Game *g){
     if(!game_spell_stoned(j)&&random_n(100)>=(unsigned)chance)break;
     unsigned power=s==SPELL_BONE_SPIRIT?(unsigned)g->enemies[j].hp/3:m->power;
     if(s==SPELL_FIREBALL){hit(g,j,power,s);fireball_blast(g,x,y,power);persistent_add(SPELL_FIREBALL,0,0,x,y,15);}
-    else if(s==SPELL_ELEMENTAL){blast(g,x,y,power,s,1);persistent_add(SPELL_FIREBALL,0,0,x,y,15);}else hit(g,j,power,s);dirty=1;
+    else if(s==SPELL_ELEMENTAL){blast(g,x,y,power,s,1);persistent_add(SPELL_FIREBALL,0,0,x,y,15);}else hit(g,j,power,s);dirty=walk_dirty=1;
     if(s!=SPELL_LIGHTNING&&s!=SPELL_CHAIN&&s!=SPELL_WAVE)bolt_remove(a);break;
    }
   }

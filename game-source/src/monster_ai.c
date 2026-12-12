@@ -246,8 +246,11 @@ int game_monster_blocks(const Game *g,int x,int y,int except){
 /* Retail PosOkMonst/2/3 firewall rule. Resistance does not grant passage;
  * Diablo avoids even an immune firewall. Inferno is a separate missile. */
 static int monster_hazard_free(const Game *g,int i,int x,int y){
+ /* Most path cells have no firewall. Query its bounded, read-only lookup
+  * before resolving difficulty/unique immunity data for every neighbor. */
+ if(!game_spell_firewall_at(x,y))return 1;
  unsigned kind=g->enemies[i].kind;
- return ((game_monster_immunities(kind)&2)&&game_monster_base_kind(kind)!=MONSTER_DIABLO)||!game_spell_firewall_at(x,y);
+ return (game_monster_immunities(kind)&2)&&game_monster_base_kind(kind)!=MONSTER_DIABLO;
 }
 static int monster_same_room(const Game *g,const Enemy *e){
  int room=game_room_at(e->x,e->y);return room>=0&&room==game_room_at(g->x,g->y);
