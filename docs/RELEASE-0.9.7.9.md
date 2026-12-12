@@ -1,35 +1,55 @@
 # Diablo GBA 0.9.7.9 — 2026-12-12
 
-[**Download the revised 0.9.7.9 source ZIP**](https://github.com/bangooh/diablo-gba/archive/70d4f198036c616e6d4698a71ccd6fbc52727fa6.zip) · [한국어 안내](https://github.com/bangooh/diablo-gba/blob/70d4f198036c616e6d4698a71ccd6fbc52727fa6/README-KO.md)
+[**Download the revised 0.9.7.9 source ZIP**](https://github.com/bangooh/diablo-gba/archive/refs/tags/v0.9.7.9.zip) · [한국어 안내](https://github.com/bangooh/diablo-gba/blob/dd1844a352908ebf9cdcda6ede14dc2b9c8693cd/README-KO.md#버전별-변경-내용)
 
 This revision keeps the **0.9.7.9** version label, existing save format and
 15-color hero palettes. If you downloaded an earlier build, back up your
 save first. Use the same revised build on every system in a link party.
 
-## Changes in this revision
+## 16 fixes in this revision
 
-- **Saves.** Black Death can no longer drain maximum life below 1 HP.
-  The game validates character and floor data before writing. If the
-  newest copy has a valid checksum but an invalid hero or current floor,
-  **BACKUP HERO** lets you load an older valid copy. Check your progress
-  before saving again. This requires a surviving valid copy.
+The game checks character and floor data before writing a save.
+**BACKUP HERO** requires an older valid copy. Check your progress before
+saving again. The floor 5 and 6 fixes apply to newly generated floors.
+Previously saved floors keep their layout.
+
+**Saves and progression**
+
+1. **Black Death and missing heroes.** Black Death can no longer reduce maximum life below 1 HP. This prevents an autosave that made the hero disappear from the list. If the newest copy has an invalid hero or current floor, **BACKUP HERO** can load an older valid copy.
+2. **Guest save failure.** If a guest fails to save while leaving, that guest keeps the same combat state as the host. Press **A** to retry or **B** to return to the menu.
+3. **Co-op stairs.** A loot notice could make one system interpret the same **A** press as a request to descend while the other stayed put. Both systems now use the acting player's **Down to Level** prompt.
+4. **Magic Rock on floor 5.** When Valor and Magic Rock are both active, the game reserves space for the rock stand. In 421 maps with both quests, the number missing the rock fell from **89 to 0**.
+
+**Combat and dungeon travel**
+
+5. **Book of Bone on floor 6.** The game checks for a walkable route from the entrance to a tile within reach of the book. In 1,200 maps, inaccessible books fell from **4 to 0**.
+6. **Town Portal.** Autosaves now record the actual arrival tile in both directions. If the dungeon landing is blocked, the game checks adjacent tiles before committing the move.
+7. **B during an attack.** Pressing **B** at the instant of a melee hit or bow release no longer cancels the hit or arrow.
+8. **Shared experience.** Stone Curse and Telekinesis preserve earlier hits by other players. In an equal-level test worth 100 XP, the first attacker and the player who landed the killing blow went from **0 and 100 XP to 50 XP each**.
+9. **Arrows against petrified enemies.** Arrows reaching a petrified target no longer roll for a miss. In the same 100-shot test, hits rose from **44 to 100**. Walls still block arrows.
+10. **Acid pools.** Pools form on the last open tile before a wall or closed door. Closing a door clears the pool on its tile. If all projectile slots are full, a player's arrow can replace the pool closest to expiring.
+11. **Golem and Fire Wall.** When a player leaves, the game immediately checks which spells remain active. Other players' golems and fire walls keep working without a gap.
+
+**Interface and loot**
+
+12. **Spellbook costs.** Blood Star and Bone Spirit now show the actual mana and life costs, including the extra mana required with Mana Shield.
+13. **Armor class.** The character screen and combat now use the same minimum armor class of zero. The stat button also stays hidden when no attribute can be raised.
+14. **Music volume.** Switching between volume 1 and mute immediately updates the displayed setting in both directions.
+15. **Death menu.** Pressing **R** after death no longer brings back a previous save message.
+16. **Solo loot.** New single-player book and scroll drops exclude Heal Other and Resurrect. In a floor 2 test, these spells appeared in **0 of 8,163** eligible drops, down from **1,489**. Existing items and co-op loot remain unchanged.
+
+The figures above come from controlled tests. See the
+[before-and-after results](https://github.com/bangooh/diablo-gba/blob/dd1844a352908ebf9cdcda6ede14dc2b9c8693cd/docs/VALIDATION.md#sixteen-fixes-in-0979)
+for test conditions and the limits of hardware verification.
+
+## Other changes in this revision
+
 - **Loot sounds.** When a dagger and a potion drop together, you hear the
   blade and the bottle in order. The game keeps the first three different
   item kinds per update and combines identical sounds. Extra items still
   drop normally.
-- **Dungeons.** Newly generated floors reserve space for both Valor and
-  Magic Rock on floor 5 and put the Book of Bone within reach on floor 6.
-  Town Portal travel now saves the actual arrival position. Previously
-  saved floors keep their existing layout.
-- **Co-op.** Guests can retry a failed save without resetting combat.
-  Loot notices, travel inputs, shared experience and active spells stay
-  consistent when players leave.
-- **Combat.** Pressing B at impact no longer cancels a melee hit or arrow.
-  Arrows correctly hit petrified targets. Acid pools stop on the last
-  open tile before a wall or closed door.
-- **Display and items.** Removed the stray gray streak from both globes.
-  Corrected music mute feedback, the death menu shortcut, armor and spell
-  cost displays. New solo book and scroll drops exclude co-op-only spells.
+- **Health and mana globes.** Removed three stray gray pixels from each
+  globe while keeping the highlight at the top.
 
 ## Gameplay and sound
 
@@ -74,14 +94,15 @@ no pixel differences in 1,210 frames across 11 scenes.
 Both Standard and EZ4 compiled as 32 MiB ROMs and displayed their version
 labels in mGBA. The EZ4 build keeps its cartridge routines in internal RAM
 and moves an indexed asset lookup to ROM. Repeated builds of each variant
-produced identical hashes. The reported flash cartridge save loss after a
-power cycle remains unverified.
+produced identical hashes. We have yet to confirm whether the reported
+save loss on EZ-Flash Omega after a power cycle has the same cause as the
+Black Death issue.
 
 This is a **source-only release**. Use your own supported DIABDAT.MPQ.
 ROMs, game assets and diagnostic builds are excluded. We used prepared
 assets for these builds. End-to-end MPQ regeneration, physical cartridge
 play and link-cable tests were not repeated for this release.
 
-[Build instructions](https://github.com/bangooh/diablo-gba/blob/70d4f198036c616e6d4698a71ccd6fbc52727fa6/docs/BUILDING.md) ·
-[Build hashes](https://github.com/bangooh/diablo-gba/blob/70d4f198036c616e6d4698a71ccd6fbc52727fa6/docs/BUILD-0.9.7.9.json) ·
-[Validation details](https://github.com/bangooh/diablo-gba/blob/70d4f198036c616e6d4698a71ccd6fbc52727fa6/docs/VALIDATION.md)
+[Build instructions](https://github.com/bangooh/diablo-gba/blob/dd1844a352908ebf9cdcda6ede14dc2b9c8693cd/docs/BUILDING.md) ·
+[Build hashes](https://github.com/bangooh/diablo-gba/blob/dd1844a352908ebf9cdcda6ede14dc2b9c8693cd/docs/BUILD-0.9.7.9.json) ·
+[Validation details](https://github.com/bangooh/diablo-gba/blob/dd1844a352908ebf9cdcda6ede14dc2b9c8693cd/docs/VALIDATION.md)
