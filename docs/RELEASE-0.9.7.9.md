@@ -1,6 +1,6 @@
 # Diablo GBA 0.9.7.9 — 2026-12-12
 
-[**Download the revised 0.9.7.9 source ZIP**](https://github.com/bangooh/diablo-gba/archive/refs/tags/v0.9.7.9.zip) · [한국어 안내](https://github.com/bangooh/diablo-gba/blob/dd1844a352908ebf9cdcda6ede14dc2b9c8693cd/README-KO.md#버전별-변경-내용)
+[**Download the revised 0.9.7.9 source ZIP**](https://github.com/bangooh/diablo-gba/archive/refs/tags/v0.9.7.9.zip) · [한국어 안내](https://github.com/bangooh/diablo-gba/blob/5b2523bfd80f60113b3bf4e96f714e2857de8365/README-KO.md#버전별-변경-내용)
 
 This revision keeps the **0.9.7.9** version label, existing save format and
 15-color hero palettes. If you downloaded an earlier build, back up your
@@ -39,8 +39,8 @@ Previously saved floors keep their layout.
 16. **Solo loot.** New single-player book and scroll drops exclude Heal Other and Resurrect. In a floor 2 test, these spells appeared in **0 of 8,163** eligible drops, down from **1,489**. Existing items and co-op loot remain unchanged.
 
 The figures above come from controlled tests. See the
-[before-and-after results](https://github.com/bangooh/diablo-gba/blob/dd1844a352908ebf9cdcda6ede14dc2b9c8693cd/docs/VALIDATION.md#sixteen-fixes-in-0979)
-for test conditions and the limits of hardware verification.
+[before-and-after results](https://github.com/bangooh/diablo-gba/blob/5b2523bfd80f60113b3bf4e96f714e2857de8365/docs/VALIDATION.md#sixteen-fixes-in-0979)
+for test conditions and sample sizes.
 
 ## Other changes in this revision
 
@@ -100,9 +100,8 @@ Black Death issue.
 
 This is a **source-only release**. Use your own supported DIABDAT.MPQ.
 ROMs, game assets and diagnostic builds are excluded. We used prepared
-assets for these builds. End-to-end MPQ regeneration, physical cartridge
-play and link-cable tests were not repeated for this release.
+assets for these builds and did not repeat full extraction from a fresh MPQ.
 
-[Build instructions](https://github.com/bangooh/diablo-gba/blob/dd1844a352908ebf9cdcda6ede14dc2b9c8693cd/docs/BUILDING.md) ·
-[Build hashes](https://github.com/bangooh/diablo-gba/blob/dd1844a352908ebf9cdcda6ede14dc2b9c8693cd/docs/BUILD-0.9.7.9.json) ·
-[Validation details](https://github.com/bangooh/diablo-gba/blob/dd1844a352908ebf9cdcda6ede14dc2b9c8693cd/docs/VALIDATION.md)
+[Build instructions](https://github.com/bangooh/diablo-gba/blob/5b2523bfd80f60113b3bf4e96f714e2857de8365/docs/BUILDING.md) ·
+[Build hashes](https://github.com/bangooh/diablo-gba/blob/5b2523bfd80f60113b3bf4e96f714e2857de8365/docs/BUILD-0.9.7.9.json) ·
+[Validation details](https://github.com/bangooh/diablo-gba/blob/5b2523bfd80f60113b3bf4e96f714e2857de8365/docs/VALIDATION.md)
