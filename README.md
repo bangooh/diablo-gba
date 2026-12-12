@@ -19,6 +19,15 @@ Repository: https://github.com/bangooh/diablo-gba
 
 ### 0.9.7.9
 
+This revision keeps existing saves. If the newest character or current floor
+is invalid, **BACKUP HERO** can open the previous valid copy. Check your
+progress before saving again. All link players should use the same build.
+
+The update also fixes missing Magic Rock and unreachable Book of Bone
+placements on newly generated floors, Town Portal arrival saves, co-op
+retries and combat timing. Both globes lose a stray gray streak. When a
+dagger and a potion drop together, their sounds now play in order.
+
 At dungeon stairs, **A** takes you down only when `DOWN TO LEVEL` appears.
 Doors open and close with less delay, and crowded fights with spells and
 projectiles run more smoothly. Chests, sarcophagi and ordinary barrels now
@@ -124,8 +133,9 @@ The checks are not legal clearance or proof of independent authorship for every 
 
 ## Verified scope
 
-Standard and EZ4 reached the main menu in mGBA. Two full builds from
-the same prepared assets produced identical Standard ROMs. In mGBA, the floor 13 test with 24 monsters, a nearby wall and enemy
+Standard and EZ4 reached the main menu in mGBA. Two builds of each
+variant from the same prepared assets produced byte-identical results.
+The initial 0.9.7.9 floor 13 test with 24 monsters, a nearby wall and enemy
 projectiles averaged 37.86 fps with Fire Wall and 44.10 fps with Chain
 Lightning. The [validation summary](docs/VALIDATION.md) covers earlier
 integration checks. Full generation from a fresh MPQ and physical GBA,

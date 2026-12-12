@@ -115,7 +115,6 @@ enum { FLOOR_CAPACITY=MAX_ENEMIES+MAX_DROPS };
 _Static_assert(sizeof(FloorDraw)*FLOOR_CAPACITY*2<=sizeof(town_collision),"floor list capacity");
 static unsigned floor_count[2],floor_list;
 volatile unsigned floor_item_pixels,floor_masked_pixels;
-static uint32_t item_sound_seen[2];
 enum { WORLD_TILES=21*31 };
 /* The town map is dungeon-only scratch. Native Cathedral art now stays in ROM.
  * Leave the L2/L3/L4 layout+depth at 0..19199 and actor/prop arenas intact. */
@@ -338,7 +337,12 @@ static const uint8_t hud_glyph_index[256]={
 static int clamp(int n,int lo,int hi){return n<lo?lo:n>hi?hi:n;}
 static UI_FN void item_sound_update(void){
  if(container_audio_pending)audio_container();
- for(unsigned i=0;i<2;i++)if(item_sound_seen[i]!=item_sound_events[i]){item_sound_seen[i]=item_sound_events[i];audio_queue_item(item_sound_seen[i]&255,i);}
+ for(unsigned i=0;i<2;i++){
+  unsigned cues=item_sound_events[i];
+  if(!cues)continue;
+  item_sound_events[i]=0;
+  for(;cues;cues>>=8)audio_queue_item((cues&255)-1,i);
+ }
 }
 static UI_FN void boss_sound_update(void){
  if(!boss_audio_event||audio_boss_busy())return;
@@ -1191,7 +1195,7 @@ static UI_FN void reset_visuals(void){
     item_appearance_reset();
     ++crowd_mask_epoch;
     for(unsigned i=0;i<4;i++)game_attack_repeat[i]=0;
-    for(unsigned i=0;i<2;i++)item_sound_seen[i]=item_sound_events[i];
+    item_sound_events[0]=item_sound_events[1]=0;
     game_arrows_reset();if(game_hero_class()==1||SPELL_CASTING(game.swing_target)){game.attack_wait=0;game.attack_queued=0;game.swing_target=-1;}
     map_last_x=-1;map_pending=0;map_init=1;
     game_ai_reset();game_finale_restore(&game);

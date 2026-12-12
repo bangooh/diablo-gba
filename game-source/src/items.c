@@ -12,6 +12,7 @@ static uint8_t appearance_cache[4]={255,255,255,255};
 _Static_assert(sizeof(BaseItemDef)==36,"compact ARM base item layout");
 #endif
 Inventory hero_inventory;
+_Static_assert(ITEM_SOUND_GRAB<255,"item sound kinds plus one must fit in a byte");
 uint32_t item_sound_events[2];
 volatile uint32_t hero_audio_event;
 /* Drop names suppress travel, so every peer tracks the same four notices.
@@ -41,7 +42,10 @@ void game_item_sound(const Game *g,unsigned kind,unsigned pickup,int x,int y){
  /* Inventory manipulation belongs to the local listener, not nearby peers. */
  if(pickup&&coop_active&&coop_turn!=coop_id)return;
 
- item_sound_events[pickup]=((item_sound_events[pickup]+256)&0xffffff00u)|kind;
+ /* Only the latest inventory action matters. A chest can emit several
+  * ground drops before the next audio dispatch. */
+ if(pickup)item_sound_events[1]=kind+1;
+ else item_sound_append(&item_sound_events[0],kind+1);
 }
 int game_item_space(const Game *g,int x,int y){
  if(g->area){unsigned n=0;for(unsigned i=0;i<MAX_DROPS;i++)n+=!!g->drops[i].active;if(n>=TOWN_DROPS)return 0;}

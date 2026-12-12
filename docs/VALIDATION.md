@@ -4,9 +4,39 @@
 
 We used Zig 0.13.0 with prepared assets for both [32 MiB builds](BUILD-0.9.7.9.json).
 Standard and EZ4 reached the main menu in mGBA 0.10.5 with the correct
-version labels. Building Standard again from the EZ4 staging copy reproduced
-the original Standard ROM byte for byte. Both builds passed header, ELF and
-static memory checks. Neither ROM contains the benchmark controls.
+version labels. Each variant was built twice from the same inputs, with
+identical hashes on repeat. Both passed header, ELF and static memory checks.
+All 1,410 linked asset references matched their input bytes in each ROM.
+The release builds exclude benchmark controls.
+
+### Checks for the revised 0.9.7.9 build
+
+- **Drop audio.** An mGBA test opened a medium chest on a controlled
+  first-floor map. The dagger and mana potion used to produce only the
+  potion cue. The revised mixer played 28 then 27. A separate injected
+  three-item event started the sword, potion and gold sounds on video
+  frames 0, 54 and 116. Inventory and monster drops retained the normal
+  dagger sound. Host tests cover both orders, repeated sounds, the
+  three-kind limit, pickup priority and co-op scheduling.
+- **Saves.** In mGBA, Standard loaded a valid save from the initial build
+  and recovered an older copy when the latest character had invalid
+  maximum life. The 128 KiB image stayed unchanged until the next save.
+  After that save, the previous valid 64 KiB bank was still intact.
+  A host test of the life drain handled 31 Black Death hits at level 2.
+  The EZ4 page model also tested 16 interrupted writes and page aliasing.
+- **Travel and quests.** Host tests check saved portal positions, blocked
+  destinations, retry and stair arrivals. In seeds 1–1,200, all 421 floor 5
+  maps with both quests placed Magic Rock, and all 1,200 floor 6 maps had
+  reachable books and entrances. Existing saved floors are preserved.
+- **Combat and display.** Host checks cover attack timing, shared experience,
+  petrified targets and acid pools. The globe renderer tests both colors at
+  all 29 fill heights. In mGBA, Standard also ran a four-member CPU party.
+  These controlled tests do not establish real link timing.
+
+### Measurements from the initial 0.9.7.9 build
+
+The following performance measurements predate the stability and item
+audio changes. We did not rerun these benchmarks for this revision.
 
 - **Combat.** The Standard test harness placed 24 monsters near a wall on
   floor 13, using seed `0x0978`. After 120 warm-up frames, we counted game

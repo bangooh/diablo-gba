@@ -8,6 +8,15 @@ typedef int32_t GameGold;
 #include "../generated/item_kinds.h"
 /* Cosmetic event sentinel; never an inventory kind or serialized item. */
 enum { ITEM_SOUND_GRAB=ITEM_COUNT };
+/* A large chest can drop three items in one tick. Keep the first three
+ * different cues in order, low byte first. Zero means empty. */
+static inline void item_sound_append(uint32_t *queue,unsigned cue){
+ for(unsigned shift=0;shift<24;shift+=8){
+  unsigned old=(*queue>>shift)&255;
+  if(old==cue)return;
+  if(!old){*queue|=cue<<shift;return;}
+ }
+}
 enum { EQUIP_HEAD,EQUIP_RING1,EQUIP_RING2,EQUIP_NECK,EQUIP_HAND,EQUIP_SHIELD,EQUIP_CHEST,EQUIP_COUNT,
  BAG_CELLS=40,ITEM_SLOTS=47,ITEM_EMPTY=255 };
 enum { ITEM_BOW=1,ITEM_TWOHAND=2 };

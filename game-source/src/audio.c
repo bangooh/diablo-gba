@@ -86,7 +86,8 @@ static volatile unsigned effect_dma;
 static volatile unsigned sample_epoch;
 static uint32_t sound_rng=0x1837d5a1u;
 static unsigned hero_error_next;
-static uint8_t item_pending[2];
+_Static_assert(sizeof(effects)/sizeof(effects[0])<=255,"effect IDs plus one must fit in a byte");
+static uint32_t item_pending[2];
 static unsigned speech_id,speech_started,speech_decoded;
 static volatile unsigned speech_length;
 static const GreetingAudioClip *speech_clip;
@@ -380,7 +381,8 @@ void audio_update(void){
   unsigned type=item_pending[1]?1:0;
   if(item_pending[type]){
    if(coop_active)effect_length=0;
-   item_id=item_pending[type]-1;item_pending[type]=0;item_started=now;item_length=effects[item_id].length;
+   item_id=(item_pending[type]&255)-1;item_pending[type]>>=8;
+   item_started=now;item_length=effects[item_id].length;
    if(item_id==26)gold_clock_start(now);
    audio_last_effect=item_id;audio_effect_count++;R32(0x040000d0)=0;effect_dma=0;R16(0x04000082)=sound_control(0xf708);mixed_until=effect_clock(now);effects_feed(now);
   }
@@ -419,8 +421,11 @@ void audio_container(void){
 }
 void audio_queue_item(unsigned kind,unsigned pickup){
  if(!active||!audio_effects_enabled||speech_length||kind>ITEM_SOUND_GRAB||pickup>1)return;
- /* Item sounds have their own voice; nearby loot still coalesces by type. */
- item_pending[pickup]=(kind==ITEM_SOUND_GRAB?ITEM_GRAB_EFFECT:item_audio_ids[pickup][kind])+1;
+ /* Preserve drop order while the item voice is busy. Kinds sharing a
+  * sound (e.g. healing and mana potions) need just one cue per burst. */
+ unsigned cue=(kind==ITEM_SOUND_GRAB?ITEM_GRAB_EFFECT:item_audio_ids[pickup][kind])+1;
+ if(pickup)item_pending[1]=cue;
+ else if(!item_length||item_id+1!=cue)item_sound_append(&item_pending[0],cue);
  audio_update();
 }
 void audio_boss_intro(unsigned id){

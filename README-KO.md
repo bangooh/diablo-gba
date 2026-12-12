@@ -21,6 +21,15 @@ notices are preserved.
 
 #### 0.9.7.9
 
+This revision keeps existing saves. If the newest character or current floor
+is invalid, **BACKUP HERO** can open the previous valid copy. Check your
+progress before saving again. All link players should use the same build.
+
+The update also fixes missing Magic Rock and unreachable Book of Bone
+placements on newly generated floors, Town Portal arrival saves, co-op
+retries and combat timing. Both globes lose a stray gray streak. When a
+dagger and a potion drop together, their sounds now play in order.
+
 At dungeon stairs, **A** takes you down only when `DOWN TO LEVEL` appears.
 Doors open and close with less delay, and crowded fights with spells and
 projectiles run more smoothly. Chests, sarcophagi and ordinary barrels now
@@ -108,8 +117,9 @@ an input to this pipeline.
 
 ### Validation scope
 
-Standard and EZ4 reached the main menu in mGBA. Two full builds from
-the same prepared assets produced identical Standard ROMs. In mGBA, the floor 13 test with 24 monsters, a nearby wall and enemy
+Standard and EZ4 reached the main menu in mGBA. Two builds of each
+variant from the same prepared assets produced byte-identical results.
+The initial 0.9.7.9 floor 13 test with 24 monsters, a nearby wall and enemy
 projectiles averaged 37.86 fps with Fire Wall and 44.10 fps with Chain
 Lightning. The [validation summary](docs/VALIDATION.md) covers earlier
 integration checks. Full generation from a fresh MPQ and physical GBA,
@@ -155,6 +165,15 @@ DevilutionX와 team Mupung에 특별히 감사드립니다.
 ### 버전별 변경 내용
 
 #### 0.9.7.9
+
+기존 저장 형식을 유지합니다. 최신 캐릭터나 현재 층 데이터가 잘못됐을 때
+이전 정상 저장본이 남아 있으면 **BACKUP HERO**로 불러올 수 있습니다.
+진행 상황을 확인한 뒤 다시 저장하세요. 링크 플레이는 모두 같은 빌드를 사용하세요.
+
+새로 생성하는 5층에서 마법의 돌이 누락되거나 6층에서 뼈의 책에 접근할 수 없던
+문제를 수정했습니다. 타운 포털 자동저장 좌표, 협동 저장 재시도와 전투 판정을
+바로잡았습니다. 체력과 마나 수정구의 회색 자국을 제거하고, 대거와 물약이
+함께 떨어질 때 두 효과음이 순서대로 나도록 변경했습니다.
 
 계단 근처에서 `DOWN TO LEVEL` 안내가 보일 때만 **A**를 눌러 아래층으로
 내려갈 수 있습니다. 문을 열고 닫을 때의 지연을 줄이고 마법과 투사체가
@@ -261,8 +280,8 @@ python scripts/regenerate_complete.py --mpq /private/DIABDAT.MPQ --output /priva
 ### 검증 범위
 
 mGBA에서 Standard와 EZ4의 메인 메뉴와 버전 표시를 확인했습니다.
-같은 에셋으로 두 차례 전체 빌드한 Standard ROM이 바이트 단위로 일치했습니다.
-mGBA에서 13층 벽 근처에 몬스터 24마리를 배치하고 적이 투사체를 발사하는
+같은 에셋으로 각 버전을 두 번씩 빌드한 결과가 버전별로 바이트 단위까지 일치했습니다.
+0.9.7.9 최초 빌드에서 13층 벽 근처에 몬스터 24마리를 배치하고 적이 투사체를 발사하는
 조건에서 측정한 평균은 파이어 월 37.86fps, 체인 라이트닝 44.10fps였습니다.
 0.9.7.9에서 MPQ만으로 처음부터 전체 빌드하는 과정과
 GBA 실기·플래시 카트리지·링크 케이블 동작은 아직 검증하지 않았습니다.
