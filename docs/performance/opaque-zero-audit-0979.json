@@ -1,0 +1,1206 @@
+{
+  "other-audit": {
+    "stats": {
+      "clips": 510,
+      "frames": 40840,
+      "zeros_native": 10521762,
+      "missing": 2627945,
+      "literal": 268534,
+      "repeat": 2359411,
+      "actual_skips": 153699412,
+      "frames_hit": 40833,
+      "clips_hit": 510
+    },
+    "by_act": {
+      "dt": {
+        "frames": 48,
+        "pixels": 1328
+      },
+      "as": {
+        "frames": 3456,
+        "pixels": 196126
+      },
+      "at": {
+        "frames": 7664,
+        "pixels": 464686
+      },
+      "aw": {
+        "frames": 3456,
+        "pixels": 207196
+      },
+      "ht": {
+        "frames": 3248,
+        "pixels": 202317
+      },
+      "st": {
+        "frames": 8640,
+        "pixels": 475209
+      },
+      "wl": {
+        "frames": 3456,
+        "pixels": 212400
+      },
+      "bl": {
+        "frames": 720,
+        "pixels": 46679
+      },
+      "fm": {
+        "frames": 4752,
+        "pixels": 397672
+      },
+      "lm": {
+        "frames": 2808,
+        "pixels": 207327
+      },
+      "qm": {
+        "frames": 2585,
+        "pixels": 217005
+      }
+    },
+    "by_gear": {
+      "H": {
+        "frames": 13617,
+        "pixels": 974662
+      },
+      "L": {
+        "frames": 13600,
+        "pixels": 821972
+      },
+      "M": {
+        "frames": 13616,
+        "pixels": 831311
+      }
+    },
+    "by_dir": {
+      "0": {
+        "frames": 5105,
+        "pixels": 370734
+      },
+      "1": {
+        "frames": 5104,
+        "pixels": 364268
+      },
+      "2": {
+        "frames": 5104,
+        "pixels": 330888
+      },
+      "3": {
+        "frames": 5104,
+        "pixels": 307693
+      },
+      "4": {
+        "frames": 5104,
+        "pixels": 322028
+      },
+      "5": {
+        "frames": 5104,
+        "pixels": 306564
+      },
+      "6": {
+        "frames": 5104,
+        "pixels": 298684
+      },
+      "7": {
+        "frames": 5104,
+        "pixels": 327086
+      }
+    }
+  },
+  "npc-check": [
+    {
+      "name": "GRISWOLD",
+      "frames": 16,
+      "affected": 16,
+      "missing": 994
+    },
+    {
+      "name": "OGDEN",
+      "frames": 16,
+      "affected": 16,
+      "missing": 833
+    },
+    {
+      "name": "WOUNDED TOWNSMAN",
+      "frames": 8,
+      "affected": 0,
+      "missing": 0
+    },
+    {
+      "name": "ADRIA",
+      "frames": 19,
+      "affected": 19,
+      "missing": 540
+    },
+    {
+      "name": "GILLIAN",
+      "frames": 18,
+      "affected": 18,
+      "missing": 528
+    },
+    {
+      "name": "WIRT",
+      "frames": 20,
+      "affected": 20,
+      "missing": 577
+    },
+    {
+      "name": "PEPIN",
+      "frames": 20,
+      "affected": 20,
+      "missing": 1043
+    },
+    {
+      "name": "CAIN",
+      "frames": 25,
+      "affected": 25,
+      "missing": 1243
+    },
+    {
+      "name": "FARNHAM",
+      "frames": 18,
+      "affected": 18,
+      "missing": 479
+    }
+  ],
+  "prop-check": [
+    {
+      "asset": "Sarc",
+      "frames": [
+        {
+          "matching_frames": [
+            0
+          ],
+          "missing": 115
+        },
+        {
+          "matching_frames": [
+            1
+          ],
+          "missing": 131
+        },
+        {
+          "matching_frames": [
+            2
+          ],
+          "missing": 149
+        },
+        {
+          "matching_frames": [
+            3
+          ],
+          "missing": 124
+        },
+        {
+          "matching_frames": [
+            4
+          ],
+          "missing": 125
+        }
+      ]
+    },
+    {
+      "asset": "Chest1",
+      "frames": [
+        {
+          "matching_frames": [
+            5
+          ],
+          "missing": 13
+        },
+        {
+          "matching_frames": [
+            6
+          ],
+          "missing": 17
+        },
+        {
+          "matching_frames": [
+            7
+          ],
+          "missing": 24
+        },
+        {
+          "matching_frames": [
+            8
+          ],
+          "missing": 8
+        },
+        {
+          "matching_frames": [
+            9
+          ],
+          "missing": 25
+        },
+        {
+          "matching_frames": [
+            10
+          ],
+          "missing": 26
+        }
+      ]
+    },
+    {
+      "asset": "Barrel",
+      "frames": [
+        {
+          "matching_frames": [
+            11
+          ],
+          "missing": 22
+        },
+        {
+          "matching_frames": [
+            12
+          ],
+          "missing": 52
+        },
+        {
+          "matching_frames": [
+            13
+          ],
+          "missing": 79
+        },
+        {
+          "matching_frames": [
+            14
+          ],
+          "missing": 89
+        },
+        {
+          "matching_frames": [
+            15
+          ],
+          "missing": 99
+        },
+        {
+          "matching_frames": [
+            16
+          ],
+          "missing": 101
+        },
+        {
+          "matching_frames": [
+            17
+          ],
+          "missing": 90
+        },
+        {
+          "matching_frames": [
+            18
+          ],
+          "missing": 73
+        },
+        {
+          "matching_frames": [
+            19
+          ],
+          "missing": 25
+        }
+      ]
+    }
+  ],
+  "spell-check": [
+    {
+      "name": "Fireba1",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Lghning",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Firewal2",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Inferno",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Holy1",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Flare",
+      "missing": 12,
+      "frames_sizes_hit": 10,
+      "mask_difference": 0
+    },
+    {
+      "name": "Sklball1",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Lghning",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Manashld",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "GolemW",
+      "missing": 856,
+      "frames_sizes_hit": 32,
+      "mask_difference": 0
+    },
+    {
+      "name": "Firerun1",
+      "missing": 395,
+      "frames_sizes_hit": 24,
+      "mask_difference": 0
+    },
+    {
+      "name": "Firerun2",
+      "missing": 670,
+      "frames_sizes_hit": 24,
+      "mask_difference": 0
+    },
+    {
+      "name": "Firerun3",
+      "missing": 845,
+      "frames_sizes_hit": 24,
+      "mask_difference": 0
+    },
+    {
+      "name": "Firerun4",
+      "missing": 716,
+      "frames_sizes_hit": 24,
+      "mask_difference": 0
+    },
+    {
+      "name": "Firerun5",
+      "missing": 387,
+      "frames_sizes_hit": 24,
+      "mask_difference": 0
+    },
+    {
+      "name": "Firerun6",
+      "missing": 629,
+      "frames_sizes_hit": 24,
+      "mask_difference": 0
+    },
+    {
+      "name": "Firerun7",
+      "missing": 796,
+      "frames_sizes_hit": 24,
+      "mask_difference": 0
+    },
+    {
+      "name": "Firerun8",
+      "missing": 833,
+      "frames_sizes_hit": 24,
+      "mask_difference": 0
+    },
+    {
+      "name": "Firewal1",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidbf1",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidbf2",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidbf3",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidbf4",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidbf5",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidbf6",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidbf7",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidbf8",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidbf9",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidbf10",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidbf11",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidbf12",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidbf13",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidbf14",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidbf15",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidbf16",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Magball1",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Magball2",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Magball3",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Magball4",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Magball5",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Magball6",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Magball7",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Magball8",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidpud1",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    },
+    {
+      "name": "Acidpud2",
+      "missing": 0,
+      "frames_sizes_hit": 0,
+      "mask_difference": 0
+    }
+  ],
+  "monster-check": {
+    "m71_27_n": {
+      "matched": 96,
+      "affected": 96,
+      "missing": 7738,
+      "total": 96,
+      "source": "Monsters\\GoatBow\\GoatBn.CL2"
+    },
+    "m71_27_w": {
+      "matched": 64,
+      "affected": 64,
+      "missing": 5189,
+      "total": 64,
+      "source": "Monsters\\GoatBow\\GoatBw.CL2"
+    },
+    "m71_27_a": {
+      "matched": 128,
+      "affected": 128,
+      "missing": 10843,
+      "total": 128,
+      "source": "Monsters\\GoatBow\\GoatBa.CL2"
+    },
+    "m71_27_h": {
+      "matched": 48,
+      "affected": 48,
+      "missing": 3973,
+      "total": 48,
+      "source": "Monsters\\GoatBow\\GoatBh.CL2"
+    },
+    "m71_42_n": {
+      "matched": 112,
+      "affected": 112,
+      "missing": 14264,
+      "total": 112,
+      "source": "Monsters\\Succ\\Scbsn.CL2"
+    },
+    "m71_42_w": {
+      "matched": 64,
+      "affected": 64,
+      "missing": 8305,
+      "total": 64,
+      "source": "Monsters\\Succ\\Scbsw.CL2"
+    },
+    "m71_42_a": {
+      "matched": 128,
+      "affected": 128,
+      "missing": 15912,
+      "total": 128,
+      "source": "Monsters\\Succ\\Scbsa.CL2"
+    },
+    "m71_42_h": {
+      "matched": 56,
+      "affected": 56,
+      "missing": 6409,
+      "total": 56,
+      "source": "Monsters\\Succ\\Scbsh.CL2"
+    },
+    "m71_1_n": {
+      "matched": 96,
+      "affected": 96,
+      "missing": 5016,
+      "total": 96,
+      "source": "Monsters\\SkelAxe\\SklAxn.CL2"
+    },
+    "m71_1_w": {
+      "matched": 64,
+      "affected": 64,
+      "missing": 3124,
+      "total": 64,
+      "source": "Monsters\\SkelAxe\\SklAxw.CL2"
+    },
+    "m71_1_a": {
+      "matched": 104,
+      "affected": 104,
+      "missing": 5585,
+      "total": 104,
+      "source": "Monsters\\SkelAxe\\SklAxa.CL2"
+    },
+    "m71_1_h": {
+      "matched": 48,
+      "affected": 48,
+      "missing": 2548,
+      "total": 48,
+      "source": "Monsters\\SkelAxe\\SklAxh.CL2"
+    },
+    "m71_1_s": {
+      "matched": 128,
+      "affected": 128,
+      "missing": 3510,
+      "total": 128,
+      "source": "Monsters\\SkelAxe\\SklAxs.CL2"
+    },
+    "m71_6_n": {
+      "matched": 80,
+      "affected": 80,
+      "missing": 8049,
+      "total": 80,
+      "source": "Monsters\\FatC\\FatCn.CL2"
+    },
+    "m71_6_w": {
+      "matched": 64,
+      "affected": 64,
+      "missing": 5890,
+      "total": 64,
+      "source": "Monsters\\FatC\\FatCw.CL2"
+    },
+    "m71_6_a": {
+      "matched": 96,
+      "affected": 96,
+      "missing": 10002,
+      "total": 96,
+      "source": "Monsters\\FatC\\FatCa.CL2"
+    },
+    "m71_6_h": {
+      "matched": 48,
+      "affected": 48,
+      "missing": 5155,
+      "total": 48,
+      "source": "Monsters\\FatC\\FatCh.CL2"
+    },
+    "m71_84_n": {
+      "matched": 64,
+      "affected": 64,
+      "missing": 7014,
+      "total": 64,
+      "source": "Monsters\\Magma\\Magman.CL2"
+    },
+    "m71_84_w": {
+      "matched": 112,
+      "affected": 112,
+      "missing": 12827,
+      "total": 112,
+      "source": "Monsters\\Magma\\Magmaw.CL2"
+    },
+    "m71_84_a": {
+      "matched": 112,
+      "affected": 112,
+      "missing": 11371,
+      "total": 112,
+      "source": "Monsters\\Magma\\Magmaa.CL2"
+    },
+    "m71_84_h": {
+      "matched": 56,
+      "affected": 56,
+      "missing": 5159,
+      "total": 56,
+      "source": "Monsters\\Magma\\Magmah.CL2"
+    },
+    "m71_84_s": {
+      "matched": 144,
+      "affected": 144,
+      "missing": 18151,
+      "total": 144,
+      "source": "Monsters\\Magma\\Magmas.CL2"
+    },
+    "m71_5_n": {
+      "matched": 104,
+      "affected": 104,
+      "missing": 5937,
+      "total": 104,
+      "source": "Monsters\\SkelSd\\SklSrn.CL2"
+    },
+    "m71_5_w": {
+      "matched": 64,
+      "affected": 64,
+      "missing": 3544,
+      "total": 64,
+      "source": "Monsters\\SkelSd\\SklSrw.CL2"
+    },
+    "m71_5_a": {
+      "matched": 96,
+      "affected": 96,
+      "missing": 5747,
+      "total": 96,
+      "source": "Monsters\\SkelSd\\SklSra.CL2"
+    },
+    "m71_5_h": {
+      "matched": 56,
+      "affected": 56,
+      "missing": 3392,
+      "total": 56,
+      "source": "Monsters\\SkelSd\\SklSrh.CL2"
+    },
+    "m71_5_s": {
+      "matched": 128,
+      "affected": 128,
+      "missing": 6116,
+      "total": 128,
+      "source": "Monsters\\SkelSd\\SklSrs.CL2"
+    },
+    "m71_40_w": {
+      "matched": 8,
+      "affected": 8,
+      "missing": 8,
+      "total": 8,
+      "source": "Monsters\\DarkMage\\Dmaged.CL2"
+    },
+    "m71_0_n": {
+      "matched": 88,
+      "affected": 88,
+      "missing": 4221,
+      "total": 88,
+      "source": "Monsters\\Zombie\\Zombien.CL2"
+    },
+    "m71_0_w": {
+      "matched": 192,
+      "affected": 192,
+      "missing": 9673,
+      "total": 192,
+      "source": "Monsters\\Zombie\\Zombiew.CL2"
+    },
+    "m71_0_a": {
+      "matched": 96,
+      "affected": 96,
+      "missing": 4922,
+      "total": 96,
+      "source": "Monsters\\Zombie\\Zombiea.CL2"
+    },
+    "m71_0_h": {
+      "matched": 48,
+      "affected": 48,
+      "missing": 2369,
+      "total": 48,
+      "source": "Monsters\\Zombie\\Zombieh.CL2"
+    },
+    "m71_15_n": {
+      "matched": 96,
+      "affected": 96,
+      "missing": 7616,
+      "total": 96,
+      "source": "Monsters\\GoatMace\\Goatn.CL2"
+    },
+    "m71_15_w": {
+      "matched": 64,
+      "affected": 64,
+      "missing": 5328,
+      "total": 64,
+      "source": "Monsters\\GoatMace\\Goatw.CL2"
+    },
+    "m71_15_a": {
+      "matched": 96,
+      "affected": 96,
+      "missing": 7773,
+      "total": 96,
+      "source": "Monsters\\GoatMace\\Goata.CL2"
+    },
+    "m71_15_h": {
+      "matched": 48,
+      "affected": 48,
+      "missing": 4133,
+      "total": 48,
+      "source": "Monsters\\GoatMace\\Goata.CL2"
+    },
+    "m71_15_s": {
+      "matched": 96,
+      "affected": 96,
+      "missing": 8487,
+      "total": 96,
+      "source": "Monsters\\GoatMace\\Goats.CL2"
+    },
+    "m71_32_n": {
+      "matched": 64,
+      "affected": 64,
+      "missing": 5647,
+      "total": 64,
+      "source": "Monsters\\Fat\\Fatn.CL2"
+    },
+    "m71_32_w": {
+      "matched": 80,
+      "affected": 80,
+      "missing": 7277,
+      "total": 80,
+      "source": "Monsters\\Fat\\Fatw.CL2"
+    },
+    "m71_32_a": {
+      "matched": 120,
+      "affected": 120,
+      "missing": 10824,
+      "total": 120,
+      "source": "Monsters\\Fat\\Fata.CL2"
+    },
+    "m71_32_h": {
+      "matched": 48,
+      "affected": 48,
+      "missing": 4371,
+      "total": 48,
+      "source": "Monsters\\Fat\\Fath.CL2"
+    },
+    "m71_32_s": {
+      "matched": 80,
+      "affected": 80,
+      "missing": 7266,
+      "total": 80,
+      "source": "Monsters\\Fat\\Fats.CL2"
+    },
+    "m71_4_h": {
+      "matched": 64,
+      "affected": 64,
+      "missing": 1882,
+      "total": 64,
+      "source": "Monsters\\Scav\\Scavn.CL2"
+    },
+    "m71_4_n": {
+      "matched": 96,
+      "affected": 96,
+      "missing": 2902,
+      "total": 96,
+      "source": "Monsters\\Scav\\Scavn.CL2"
+    },
+    "m71_4_w": {
+      "matched": 64,
+      "affected": 64,
+      "missing": 1698,
+      "total": 64,
+      "source": "Monsters\\Scav\\Scavw.CL2"
+    },
+    "m71_4_a": {
+      "matched": 96,
+      "affected": 96,
+      "missing": 3093,
+      "total": 96,
+      "source": "Monsters\\Scav\\Scavw.CL2"
+    },
+    "m71_4_s": {
+      "matched": 88,
+      "affected": 88,
+      "missing": 2539,
+      "total": 88,
+      "source": "Monsters\\Scav\\Scavs.CL2"
+    },
+    "m71_34_n": {
+      "matched": 72,
+      "affected": 72,
+      "missing": 4226,
+      "total": 72,
+      "source": "Monsters\\SkelBow\\SklBwn.CL2"
+    },
+    "m71_34_w": {
+      "matched": 64,
+      "affected": 64,
+      "missing": 3590,
+      "total": 64,
+      "source": "Monsters\\SkelBow\\SklBww.CL2"
+    },
+    "m71_34_a": {
+      "matched": 128,
+      "affected": 128,
+      "missing": 7623,
+      "total": 128,
+      "source": "Monsters\\SkelBow\\SklBwa.CL2"
+    },
+    "m71_34_h": {
+      "matched": 40,
+      "affected": 40,
+      "missing": 2259,
+      "total": 40,
+      "source": "Monsters\\SkelBow\\SklBwh.CL2"
+    },
+    "m71_34_s": {
+      "matched": 128,
+      "affected": 128,
+      "missing": 6282,
+      "total": 128,
+      "source": "Monsters\\SkelBow\\SklBws.CL2"
+    },
+    "m71_28_n": {
+      "matched": 128,
+      "affected": 128,
+      "missing": 7215,
+      "total": 128,
+      "source": "Monsters\\Sneak\\Sneakn.CL2"
+    },
+    "m71_28_a": {
+      "matched": 96,
+      "affected": 96,
+      "missing": 5711,
+      "total": 96,
+      "source": "Monsters\\Sneak\\Sneakn.CL2"
+    },
+    "m71_28_s": {
+      "matched": 120,
+      "affected": 120,
+      "missing": 6552,
+      "total": 120,
+      "source": "Monsters\\Sneak\\Sneakn.CL2"
+    },
+    "m71_28_w": {
+      "matched": 64,
+      "affected": 64,
+      "missing": 4021,
+      "total": 64,
+      "source": "Monsters\\Sneak\\Sneakw.CL2"
+    },
+    "m71_28_h": {
+      "matched": 64,
+      "affected": 64,
+      "missing": 4838,
+      "total": 64,
+      "source": "Monsters\\Sneak\\Sneaka.CL2"
+    },
+    "m71_77_n": {
+      "matched": 104,
+      "affected": 104,
+      "missing": 5463,
+      "total": 104,
+      "source": "Monsters\\Acid\\Acidn.CL2"
+    },
+    "m71_77_w": {
+      "matched": 64,
+      "affected": 64,
+      "missing": 3667,
+      "total": 64,
+      "source": "Monsters\\Acid\\Acidw.CL2"
+    },
+    "m71_77_a": {
+      "matched": 96,
+      "affected": 96,
+      "missing": 5453,
+      "total": 96,
+      "source": "Monsters\\Acid\\Acida.CL2"
+    },
+    "m71_77_s": {
+      "matched": 96,
+      "affected": 96,
+      "missing": 5229,
+      "total": 96,
+      "source": "Monsters\\Acid\\Acida.CL2"
+    },
+    "m71_77_h": {
+      "matched": 64,
+      "affected": 64,
+      "missing": 2966,
+      "total": 64,
+      "source": "Monsters\\Acid\\Acidh.CL2"
+    },
+    "m71_2_n": {
+      "matched": 88,
+      "affected": 88,
+      "missing": 2949,
+      "total": 88,
+      "source": "Monsters\\FalSpear\\Phalln.CL2"
+    },
+    "m71_2_a": {
+      "matched": 104,
+      "affected": 104,
+      "missing": 3717,
+      "total": 104,
+      "source": "Monsters\\FalSpear\\Phalln.CL2"
+    },
+    "m71_2_h": {
+      "matched": 88,
+      "affected": 88,
+      "missing": 2780,
+      "total": 88,
+      "source": "Monsters\\FalSpear\\Phalln.CL2"
+    },
+    "m71_2_w": {
+      "matched": 88,
+      "affected": 88,
+      "missing": 3229,
+      "total": 88,
+      "source": "Monsters\\FalSpear\\Phallw.CL2"
+    },
+    "m71_2_s": {
+      "matched": 104,
+      "affected": 104,
+      "missing": 4491,
+      "total": 104,
+      "source": "Monsters\\FalSpear\\Phalld.CL2"
+    },
+    "m71_58_n": {
+      "matched": 72,
+      "affected": 72,
+      "missing": 3891,
+      "total": 72,
+      "source": "Monsters\\Bat\\Batn.CL2"
+    },
+    "m71_58_w": {
+      "matched": 104,
+      "affected": 104,
+      "missing": 4063,
+      "total": 104,
+      "source": "Monsters\\Bat\\Batw.CL2"
+    },
+    "m71_58_a": {
+      "matched": 80,
+      "affected": 80,
+      "missing": 3966,
+      "total": 80,
+      "source": "Monsters\\Bat\\Bata.CL2"
+    },
+    "m71_58_h": {
+      "matched": 72,
+      "affected": 72,
+      "missing": 3002,
+      "total": 72,
+      "source": "Monsters\\Bat\\Bath.CL2"
+    },
+    "m71_40_n": {
+      "matched": 96,
+      "affected": 96,
+      "missing": 6647,
+      "total": 96,
+      "source": "Monsters\\Mage\\Magen.CL2"
+    },
+    "m71_40_a": {
+      "matched": 160,
+      "affected": 160,
+      "missing": 13512,
+      "total": 160,
+      "source": "Monsters\\Mage\\Magea.CL2"
+    },
+    "m71_40_h": {
+      "matched": 64,
+      "affected": 64,
+      "missing": 4613,
+      "total": 64,
+      "source": "Monsters\\Mage\\Mageh.CL2"
+    },
+    "m71_40_s": {
+      "matched": 160,
+      "affected": 159,
+      "missing": 5989,
+      "total": 160,
+      "source": "Monsters\\Mage\\Mages.CL2"
+    },
+    "lazarus_s": {
+      "matched": 151,
+      "affected": 150,
+      "missing": 5528,
+      "total": 160,
+      "source": "Monsters\\Mage\\Mages.CL2"
+    },
+    "zhar_s": {
+      "matched": 151,
+      "affected": 150,
+      "missing": 5528,
+      "total": 160,
+      "source": "Monsters\\Mage\\Mages.CL2"
+    },
+    "advocate_s": {
+      "matched": 58,
+      "affected": 58,
+      "missing": 1813,
+      "total": 160,
+      "source": "Monsters\\Mage\\Mages.CL2"
+    },
+    "carver_sword_s": {
+      "matched": 120,
+      "affected": 120,
+      "missing": 5457,
+      "total": 120,
+      "source": "Monsters\\FalSword\\Falln.CL2"
+    },
+    "m71_3_a": {
+      "matched": 104,
+      "affected": 104,
+      "missing": 5145,
+      "total": 104,
+      "source": "Monsters\\FalSword\\Falln.CL2"
+    },
+    "m71_3_h": {
+      "matched": 88,
+      "affected": 88,
+      "missing": 2874,
+      "total": 88,
+      "source": "Monsters\\FalSword\\Falln.CL2"
+    },
+    "m71_3_n": {
+      "matched": 96,
+      "affected": 96,
+      "missing": 3653,
+      "total": 96,
+      "source": "Monsters\\FalSword\\Falln.CL2"
+    },
+    "m71_3_s": {
+      "matched": 120,
+      "affected": 120,
+      "missing": 5457,
+      "total": 120,
+      "source": "Monsters\\FalSword\\Falln.CL2"
+    },
+    "m71_3_w": {
+      "matched": 96,
+      "affected": 96,
+      "missing": 3775,
+      "total": 96,
+      "source": "Monsters\\FalSword\\Fallw.CL2"
+    }
+  },
+  "tile-check": [
+    {
+      "region": "Town",
+      "other_shapes": 2249,
+      "rle_tiles": 842,
+      "opaque_zero_rle": 3680,
+      "raw_tiles": 456,
+      "opaque_zero_raw": 8901
+    },
+    {
+      "region": "L1",
+      "rle_tiles": 302,
+      "opaque_zero_rle": 38,
+      "raw_tiles": 214,
+      "opaque_zero_raw": 62,
+      "other_shapes": 603
+    },
+    {
+      "region": "L2",
+      "rle_tiles": 346,
+      "opaque_zero_rle": 0,
+      "raw_tiles": 208,
+      "opaque_zero_raw": 0,
+      "other_shapes": 917
+    },
+    {
+      "region": "L3",
+      "rle_tiles": 1048,
+      "opaque_zero_rle": 23872,
+      "other_shapes": 629,
+      "raw_tiles": 94,
+      "opaque_zero_raw": 12401
+    },
+    {
+      "region": "L4",
+      "rle_tiles": 473,
+      "opaque_zero_rle": 1456,
+      "raw_tiles": 19,
+      "opaque_zero_raw": 281,
+      "other_shapes": 599
+    }
+  ]
+}
