@@ -33,6 +33,15 @@ checkpoints preserve original background, audio, floor and monster inputs.
 
 ## Preparing 0.9.7.9 assets
 
+Audio R1 requires updated sound data. The extended stage runs both packers.
+If reusing a prepared 0.9.7.9 project, update its source and tools, then
+run these commands from the game directory before rebuilding both variants.
+
+```sh
+python3 tools/pack_audio_gains.py
+python3 tools/pack_audio_hq.py /path/to/DIABDAT.MPQ
+```
+
 Start with a fresh output directory. The foundation stage now packs the
 sarcophagus, barrel and chest sounds. The extended stage checks the bounds
 of the door and wall art after building the prop atlas. An untouched

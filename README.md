@@ -19,6 +19,16 @@ Repository: https://github.com/bangooh/diablo-gba
 
 ### 0.9.7.9
 
+**Audio R1 · 2026-12-13**
+
+- In single player at Sound 5 (default), a sword or dagger drop, sword pickup
+  or shield pickup plays at 8 kHz via direct DMA when heard alone. Overlapping
+  effects, other volume levels and link play keep the 6,144 Hz path for these sounds.
+- Reprocessed bow, spell and item sounds from the MPQ to reduce noise and
+  distortion at higher volumes. Music and save data are unchanged.
+- Across 26 paired Standard combat tests in mGBA, average FPS increased in
+  21 cases and stayed the same in five. See the [test results](docs/VALIDATION.md#audio-r1).
+
 The save format is unchanged. Back up your save before updating and use the
 same build on every system in a link party. The quest placement fixes apply
 to newly generated floors. Existing saved floors keep their layout.
@@ -163,14 +173,14 @@ The checks are not legal clearance or proof of independent authorship for every 
 
 ## Verified scope
 
-Standard and EZ4 reached the main menu in mGBA. Two builds of each
+Before Audio R1, Standard and EZ4 reached the main menu in mGBA. Two builds of each
 variant from the same prepared assets produced byte-identical results.
 The initial 0.9.7.9 floor 13 test with 24 monsters, a nearby wall and enemy
 projectiles averaged 37.86 fps with Fire Wall and 44.10 fps with Chain
 Lightning. The [validation summary](docs/VALIDATION.md) covers earlier
 integration checks.
 
-The developer tested 0.9.7.9 on GBA hardware. The builds used prepared
+The developer tested the pre-R1 build on GBA hardware. The builds used prepared
 assets. We did not repeat the full asset generation process from a fresh MPQ.
 
 Windows users: see the [WSL setup and MPQ checksum guidance](docs/BUILDING.md#windows-setup-wsl2).

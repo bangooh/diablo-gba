@@ -2,10 +2,30 @@
 
 ## 0.9.7.9 release checks
 
+### Audio R1
+
+Both [32 MiB builds](BUILD-0.9.7.9.json) matched all 1,413 linked asset
+references and ran at 59.73 fps in town in mGBA. The host tests checked
+2,100 FIFO refill cases. The following comparisons use Standard in mGBA
+on floor 13 near a wall with 24 enemies and incoming projectiles. We
+warmed up for 120 frames and measured 1,800 frames per run.
+
+| Scenario | Fire Wall, before → R1 (fps) | Chain Lightning, before → R1 (fps) |
+| --- | ---: | ---: |
+| Sound 5 | 37.76 → 37.76 | 44.60 → 44.63 |
+| Sound 5, scripted bow, spells and simultaneous drops | 36.14 → 36.73 | 41.18 → 42.14 |
+| Sound 10, no extra cues | 34.61 → 36.73 | 39.49 → 42.04 |
+
+These are six of 26 comparisons. Average FPS increased in 21 and matched
+in five at the reported precision. These figures cover emulator averages,
+not individual frame times or physical cartridge performance.
+
+### Before Audio R1
+
 The developer tested 0.9.7.9 on GBA hardware. The measurements below
 come from the host tests and mGBA runs described in each section.
 
-We used Zig 0.13.0 with prepared assets for both [32 MiB builds](BUILD-0.9.7.9.json).
+We used Zig 0.13.0 with prepared assets for both 32 MiB builds.
 Standard and EZ4 reached the main menu in mGBA 0.10.5 with the correct
 version labels. Each variant was built twice from the same inputs, with
 identical hashes on repeat. Both passed header, ELF and static memory checks.

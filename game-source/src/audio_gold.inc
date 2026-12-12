@@ -1,9 +1,9 @@
-/* Gold alone uses true8-kHz DMA on FIFO B/Timer0. During overlap the bounded
+/* Gold and isolated metal item cues use FIFO B/Timer0 at 8 kHz. During overlap the bounded
  * mixer keeps gold at8k and samples the existing6144-Hz combat voice at its
  * original pitch. Music stays on Timer1 without resampling or extra buffers.
  * Preserve the old16,384-Hz UI/game clock while Timer0 is borrowed. */
 unsigned audio_game_clock(void){
- /* Gold completion may restore Timer0 in an IRQ. Snapshot the mode and its
+ /* An item can release Timer0 in an IRQ. Snapshot the mode and its
   * counter atomically so one read cannot straddle that clock handover. */
  if(!gold_clock.active)return R16(0x04000100);
  unsigned ime=R16(0x04000208);R16(0x04000208)=0;

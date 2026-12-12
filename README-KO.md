@@ -21,6 +21,16 @@ notices are preserved.
 
 #### 0.9.7.9
 
+**Audio R1 · 2026-12-13**
+
+- In single player at Sound 5 (default), a sword or dagger drop, sword pickup
+  or shield pickup plays at 8 kHz via direct DMA when heard alone. Overlapping
+  effects, other volume levels and link play keep the 6,144 Hz path for these sounds.
+- Reprocessed bow, spell and item sounds from the MPQ to reduce noise and
+  distortion at higher volumes. Music and save data are unchanged.
+- Across 26 paired Standard combat tests in mGBA, average FPS increased in
+  21 cases and stayed the same in five. See the [test results](docs/VALIDATION.md#audio-r1).
+
 The save format is unchanged. Back up your save before updating and use the
 same build on every system in a link party. The quest placement fixes apply
 to newly generated floors. Existing saved floors keep their layout.
@@ -147,14 +157,14 @@ an input to this pipeline.
 
 ### Validation scope
 
-Standard and EZ4 reached the main menu in mGBA. Two builds of each
+Before Audio R1, Standard and EZ4 reached the main menu in mGBA. Two builds of each
 variant from the same prepared assets produced byte-identical results.
 The initial 0.9.7.9 floor 13 test with 24 monsters, a nearby wall and enemy
 projectiles averaged 37.86 fps with Fire Wall and 44.10 fps with Chain
 Lightning. The [validation summary](docs/VALIDATION.md) covers earlier
 integration checks.
 
-The developer tested 0.9.7.9 on GBA hardware. The builds used prepared
+The developer tested the pre-R1 build on GBA hardware. The builds used prepared
 assets. We did not repeat the full asset generation process from a fresh MPQ.
 
 The project owner confirmed 0.9.7.8 on an EZ-FLASH Omega DE with Flash 128K
@@ -197,6 +207,16 @@ DevilutionX와 team Mupung에 특별히 감사드립니다.
 ### 버전별 변경 내용
 
 #### 0.9.7.9
+
+**오디오 개선판 R1 · 2026-12-13**
+
+- 싱글 플레이 기본 음량(Sound 5)에서 검·단검을 떨어뜨리거나 검·방패를 주울 때
+  해당 효과음이 단독으로 재생되면 DMA로 8kHz 음원을 재생합니다. 효과음이
+  겹치거나 음량이 다를 때와 링크 플레이에서는 기존 6,144Hz 경로를 유지합니다.
+- 활·마법·아이템 효과음을 MPQ 원본에서 다시 변환해 높은 음량에서의 잡음과
+  왜곡을 줄이도록 조정했습니다. 배경음악과 저장 형식은 그대로입니다.
+- mGBA에서 Standard 버전으로 전투 26개 조건을 비교한 결과, 평균 FPS가
+  21건에서 상승했고 5건에서 같았습니다. [측정 결과](docs/VALIDATION.md#audio-r1)
 
 기존 저장 형식을 유지합니다. 업데이트 전에 저장 파일을 백업하고 링크 플레이 시에는
 모두 같은 빌드를 사용하세요. 퀘스트 배치 수정은 새로 생성하는 층에 적용됩니다.
@@ -340,12 +360,12 @@ python scripts/regenerate_complete.py --mpq /private/DIABDAT.MPQ --output /priva
 
 ### 검증 범위
 
-mGBA에서 Standard와 EZ4의 메인 메뉴와 버전 표시를 확인했습니다.
+오디오 개선 전 빌드는 mGBA에서 Standard와 EZ4의 메인 메뉴와 버전 표시를 확인했습니다.
 같은 에셋으로 각 버전을 두 번씩 빌드한 결과가 버전별로 바이트 단위까지 일치했습니다.
 0.9.7.9 최초 빌드에서 13층 벽 근처에 몬스터 24마리를 배치하고 적이 투사체를 발사하는
 조건에서 측정한 평균은 파이어 월 37.86fps, 체인 라이트닝 44.10fps였습니다.
 
-개발자가 GBA 실기에서 0.9.7.9의 동작을 직접 확인했습니다.
+개발자가 GBA 실기에서 오디오 개선 전 0.9.7.9의 동작을 직접 확인했습니다.
 이번 빌드에는 준비된 에셋을 사용했으며, MPQ에서 전체 에셋을 다시 생성하는 과정은 생략했습니다.
 
 이전 버전의 통합 검증 결과는 [검증 기록](docs/VALIDATION.md)을 참고하세요.

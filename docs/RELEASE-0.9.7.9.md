@@ -1,12 +1,22 @@
-# Diablo GBA 0.9.7.9 — 2026-12-12
+# Diablo GBA 0.9.7.9 — 2026-12-13
 
-[**Download the revised 0.9.7.9 source ZIP**](https://github.com/bangooh/diablo-gba/archive/refs/tags/v0.9.7.9.zip) · [한국어 안내](https://github.com/bangooh/diablo-gba/blob/5b2523bfd80f60113b3bf4e96f714e2857de8365/README-KO.md#버전별-변경-내용)
+[**Download the revised 0.9.7.9 source ZIP**](https://github.com/bangooh/diablo-gba/archive/refs/tags/v0.9.7.9.zip) · [한국어 안내](https://github.com/bangooh/diablo-gba/blob/v0.9.7.9/README-KO.md#버전별-변경-내용)
 
 This revision keeps the **0.9.7.9** version label, existing save format and
 15-color hero palettes. If you downloaded an earlier build, back up your
 save first. Use the same revised build on every system in a link party.
 
-## 16 fixes in this revision
+**Audio R1 · 2026-12-13**
+
+- In single player at Sound 5 (default), a sword or dagger drop, sword pickup
+  or shield pickup plays at 8 kHz via direct DMA when heard alone. Overlapping
+  effects, other volume levels and link play keep the 6,144 Hz path for these sounds.
+- Reprocessed bow, spell and item sounds from the MPQ to reduce noise and
+  distortion at higher volumes. Music and save data are unchanged.
+- Across 26 paired Standard combat tests in mGBA, average FPS increased in
+  21 cases and stayed the same in five. See the [test results](https://github.com/bangooh/diablo-gba/blob/v0.9.7.9/docs/VALIDATION.md#audio-r1).
+
+## 16 fixes retained from the previous 0.9.7.9 update
 
 The game checks character and floor data before writing a save.
 **BACKUP HERO** requires an older valid copy. Check your progress before
@@ -39,7 +49,7 @@ Previously saved floors keep their layout.
 16. **Solo loot.** New single-player book and scroll drops exclude Heal Other and Resurrect. In a floor 2 test, these spells appeared in **0 of 8,163** eligible drops, down from **1,489**. Existing items and co-op loot remain unchanged.
 
 The figures above come from controlled tests. See the
-[before-and-after results](https://github.com/bangooh/diablo-gba/blob/5b2523bfd80f60113b3bf4e96f714e2857de8365/docs/VALIDATION.md#sixteen-fixes-in-0979)
+[before-and-after results](https://github.com/bangooh/diablo-gba/blob/v0.9.7.9/docs/VALIDATION.md#sixteen-fixes-in-0979)
 for test conditions and sample sizes.
 
 ## Other changes in this revision
@@ -93,7 +103,7 @@ no pixel differences in 1,210 frames across 11 scenes.
 
 Both Standard and EZ4 compiled as 32 MiB ROMs and displayed their version
 labels in mGBA. The EZ4 build keeps its cartridge routines in internal RAM
-and moves an indexed asset lookup to ROM. Repeated builds of each variant
+and moves an indexed asset lookup to ROM. Before Audio R1, repeated builds of each variant
 produced identical hashes. We have yet to confirm whether the reported
 save loss on EZ-Flash Omega after a power cycle has the same cause as the
 Black Death issue.
@@ -102,6 +112,6 @@ This is a **source-only release**. Use your own supported DIABDAT.MPQ.
 ROMs, game assets and diagnostic builds are excluded. We used prepared
 assets for these builds and did not repeat full extraction from a fresh MPQ.
 
-[Build instructions](https://github.com/bangooh/diablo-gba/blob/5b2523bfd80f60113b3bf4e96f714e2857de8365/docs/BUILDING.md) ·
-[Build hashes](https://github.com/bangooh/diablo-gba/blob/5b2523bfd80f60113b3bf4e96f714e2857de8365/docs/BUILD-0.9.7.9.json) ·
-[Validation details](https://github.com/bangooh/diablo-gba/blob/5b2523bfd80f60113b3bf4e96f714e2857de8365/docs/VALIDATION.md)
+[Build instructions](https://github.com/bangooh/diablo-gba/blob/v0.9.7.9/docs/BUILDING.md) ·
+[Build hashes](https://github.com/bangooh/diablo-gba/blob/v0.9.7.9/docs/BUILD-0.9.7.9.json) ·
+[Validation details](https://github.com/bangooh/diablo-gba/blob/v0.9.7.9/docs/VALIDATION.md)

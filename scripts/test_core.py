@@ -78,7 +78,8 @@ for test in ("test_object_order.py", "test_lightning_trail.py", "test_projectile
              "test_travel_prompt.py", "test_effect_positions.py", "test_monster_hazard_query.py",
              "test_monster_path.py", "test_actor_plan.py", "test_effect_atlas.py",
              "test_door_cache.py", "test_actor_tiles.py", "test_effect_limit.py",
-             "test_warrior_coverage.py", "test_container_audio.py", "test_door_redraw.py",
+             "test_warrior_coverage.py", "test_container_audio.py", "test_audio_dma.py",
+             "test_door_redraw.py",
              "test_portal_save.py", "test_coop_consistency.py", "test_quest_generation.py",
              "test_combat_regressions.py", "test_item_consistency.py", "test_ui_consistency.py"):
  subprocess.run([sys.executable,str(r/"tests"/test)],check=True)

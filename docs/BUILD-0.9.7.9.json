@@ -4,7 +4,7 @@
     "ewram_static_bytes": 262096,
     "iwram_code_bytes": 24544,
     "spell_lighting": "off",
-    "sha256": "97b3a359a7a6cd81ad7f7fe77a5f7e5058702104ffa42602aa8d1dff0dd2a897",
+    "sha256": "0b5fad57870181a6ee6f85eae28e22b591aec5ba601c488b286258ae7950188b",
     "gba_header_checksum": "PASS",
     "arm_elf": "PASS",
     "note": "Static allocation only; IWRAM stack and hardware timing require separate validation."
@@ -14,7 +14,7 @@
     "ewram_static_bytes": 262096,
     "iwram_code_bytes": 24540,
     "spell_lighting": "off",
-    "sha256": "45e208afd7c80a0ba4f99b763cfec071c34b8727e8cbc1663d9e8d7da78af46f",
+    "sha256": "6e516eb2898e2a3aeebce2eaebd8ca92991f39e0d4369bd3774250d977e80a9a",
     "gba_header_checksum": "PASS",
     "arm_elf": "PASS",
     "note": "Static allocation only; IWRAM stack and hardware timing require separate validation."

@@ -228,21 +228,89 @@ THUMB_FN static __attribute__((noinline)) void music_feed(void){
  * Timer2/3 retain a uint32 sample clock, including wrap. Timer3 now reloads
  * every256 samples; IRQs must not be masked for12ms during playback. */
 #include "audio_gold.inc"
+/* Higher rates are used only by a new, single item DMA. Every cue also
+ * has its original-rate copy for a mid-clip transition to CPU mixing. No
+ * per-sample resampler, new buffers or extra interrupts. */
+extern const uint8_t asset_audio_item_flipswor_8k[];
+extern const uint8_t asset_audio_item_invsword_8k[];
+extern const uint8_t asset_audio_item_invshiel_8k[];
+THUMB_FN static const uint8_t *metal_pcm(unsigned id){
+ if(id==28)return asset_audio_item_flipswor_8k;
+ if(id==35)return asset_audio_item_invsword_8k;
+ if(id==40)return asset_audio_item_invshiel_8k;
+ return 0;
+}
+/* The 512-entry gain row maps a signed sum in [-256,254] to one
+ * final output byte. Each input may be unaligned. Never gain or quantize
+ * the two sources separately. */
+THUMB_FN static void effects_scaled_words(const int8_t *a,const int8_t *b,unsigned n,const int8_t *gain){
+ if(!b){
+  for(unsigned j=0;j<n;j+=4){
+   uint32_t w=(uint8_t)gain[a[j]]|((uint32_t)(uint8_t)gain[a[j+1]]<<8)
+             |((uint32_t)(uint8_t)gain[a[j+2]]<<16)|((uint32_t)(uint8_t)gain[a[j+3]]<<24);
+   R32(0x040000a4)=w;
+  }
+ }else{
+  for(unsigned j=0;j<n;j+=4){
+   uint32_t w=(uint8_t)gain[a[j]+b[j]]|((uint32_t)(uint8_t)gain[a[j+1]+b[j+1]]<<8)
+             |((uint32_t)(uint8_t)gain[a[j+2]+b[j+2]]<<16)|((uint32_t)(uint8_t)gain[a[j+3]+b[j+3]]<<24);
+   R32(0x040000a4)=w;
+  }
+ }
+}
 THUMB_FN static void effects_feed(unsigned now){
+ /* Each start, interruption and gain change clears effect_dma first.
+  * During uninterrupted playback only its own deadline needs servicing. */
+ unsigned dma=effect_dma;
+ if(dma==1 && now-effect_started<effect_length)return;
+ if(dma==2 && now-item_started<item_length)return;
  if(speech_length&&now-speech_started>=speech_length)speech_length=0;
  if(effect_length&&now-effect_started>=effect_length)effect_length=0;
  if(item_length&&now-item_started>=item_length)item_length=0;
- if(gold_clock.active&&(!item_length||item_id!=26||speech_length)){
+ /* Gold has a dedicated mixer. For a metal cue, return to Timer1 as
+  * soon as the direct DMA ends, including interruption or a gain change. */
+ if(gold_clock.active&&(!item_length||speech_length||(item_id!=26&&effect_dma!=2))){
   gold_clock_stop();R32(0x040000d0)=0;effect_dma=0;R16(0x04000082)=sound_control(0xf708);mixed_until=now;
  }
  if(!effect_length&&!item_length&&!speech_length){R32(0x040000d0)=0;effect_dma=0;R16(0x04000200)&=(uint16_t)~32;R16(0x04000082)=sound_control(0xf708);return;}
  if(effect_dma)return;
  /* Start at offset zero only. Later transitions need to retain sub-word
   * sample alignment and already mixed FIFO contents, so remain CPU-fed. */
+ /* Refill a running PCM FIFO in one pass when the complete block
+  * fits. At least eight queued samples give over 21k cycles of headroom.
+  * Startups, late IRQs, tails, speech and gold keep the original handling. */
+ if(!speech_length&&!gold_clock.active){
+  unsigned cursor=mixed_until,depth=cursor-now;
+  if(depth>=8&&depth<=32&&(R16(0x04000200)&32)){
+   unsigned n=(32-depth)&~3u;
+   if(!n)return;
+   unsigned a=cursor-effect_started,b=cursor-item_started;
+   unsigned len=effect_length,ilen=item_length;
+   if((!len||(a<len&&n<=len-a))&&(!ilen||(b<ilen&&n<=ilen-b))){
+    const int8_t *one=len?(const int8_t*)effects[effect_id].data+a:0;
+    const int8_t *two=ilen?(const int8_t*)effects[item_id].data+b:0;
+    if(!one){one=two;two=0;}
+    unsigned vol=audio_effects_volume;
+    if(vol==AUDIO_EFFECTS_VOLUME_DEFAULT)effects_pcm_words(one,two,n);
+    else effects_scaled_words(one,two,n,effects_gain[vol-1]+256);
+    mixed_until=cursor+n;
+    return;
+   }
+  }
+ }
  unsigned voice=effect_length&&!item_length&&now==effect_started?1:!effect_length&&item_length&&now==item_started?2:0;
  if(!speech_length&&voice&&audio_effects_volume==AUDIO_EFFECTS_VOLUME_DEFAULT){
   R16(0x04000200)&=(uint16_t)~32;
-  R32(0x040000c8)=(uint32_t)(uintptr_t)effects[voice==1?effect_id:item_id].data;
+  const uint8_t *pcm=effects[voice==1?effect_id:item_id].data;
+  if(voice==2&&!coop_active){
+   const uint8_t *fast=metal_pcm(item_id);
+   if(fast){
+    gold_clock_start(now);
+    R16(0x04000082)=sound_control(0xf708);
+    pcm=fast;
+   }
+  }
+  R32(0x040000c8)=(uint32_t)(uintptr_t)pcm;
   R32(0x040000cc)=0x040000a4;effect_dma=voice;R32(0x040000d0)=0xb6400004;
   return;
  }
