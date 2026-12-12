@@ -14,8 +14,26 @@ static void screenshot(const char *rom,unsigned scene,const char *tag,const colo
   unsigned v=pixels[y*256+x];fputc(v&255,out);fputc((v>>8)&255,out);fputc((v>>16)&255,out);
  }fclose(out);
 }
+/* The optional fixed-step build waits after each commit. Hold the completed
+ * scene through a full scanout, then stream only the visible 240 pixels/row.
+ * The Python harness compares both runs byte for byte, separately from FPS. */
+static int capture_frames(struct mCore *c,unsigned ctl,const color_t *pixels,unsigned count){
+ c->busWrite32(c,ctl+4,0);
+ for(unsigned i=0;i<count;i++){
+  unsigned wait=0;
+  while(c->busRead32(c,ctl+4)!=3){
+   if(++wait>120)return 8;
+   c->runFrame(c);
+  }
+  c->runFrame(c);
+  for(unsigned y=0;y<160;y++)
+   if(fwrite(pixels+y*256,sizeof(color_t),240,stdout)!=240)return 9;
+  c->busWrite32(c,ctl+4,0);
+ }
+ return 0;
+}
 int main(int argc,char**argv){
- if(argc!=6)return 2;
+ if(argc!=6&&argc!=7)return 2;
  unsigned ctl=strtoul(argv[2],0,0),counter=strtoul(argv[3],0,0),profile=strtoul(argv[4],0,0),scene=atoi(argv[5]);
  struct mLogger log={.log=quiet};mLogSetDefaultLogger(&log);
  struct mCore*c=mCoreFind(argv[1]);if(!c||!c->init(c))return 3;
@@ -25,6 +43,10 @@ int main(int argc,char**argv){
  for(unsigned boot=0;boot<6000;boot++){c->runFrame(c);if(c->busRead32(c,ctl+4)==123)break;}c->busWrite32(c,ctl,scene);
  unsigned load;for(load=0;load<6000;load++){c->runFrame(c);if(c->busRead32(c,ctl+4)==2){fprintf(stderr,"No valid 24-monster fixture placement\n");return 6;}if(c->busRead32(c,ctl+4)==1)break;}
  if(load==6000){printf("{\"error\":\"load timeout\",\"scene\":%u}\n",scene);return 5;}
+ if(argc==7){
+  int rc=capture_frames(c,ctl,pixels,(unsigned)atoi(argv[6]));
+  c->deinit(c);free(pixels);return rc;
+ }
  for(unsigned i=0;i<256;i++)c->busWrite8(c,0x03006000+i,0xa5);
  color_t *peak_pixels=calloc(256*256,sizeof(color_t));
  uint64_t active_sum=0,live_sum=0,actor_sum=0,effect_sum=0,arrow_sum=0,bolt_sum=0;

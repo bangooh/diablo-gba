@@ -17,7 +17,7 @@ volatile uint32_t dormant_skip_violations,dormant_skip_count;
  * x -32..272, y 0..208, in ascending order. Collected once per draw after
  * the dormant sync; until draw_dormant_monsters only Motion.dir changes, so
  * palette planning and dormant drawing scan this list instead of all 113. */
-static UI_FN __attribute__((target("thumb"))) void visible_actors_collect(void){
+THUMB_FN static __attribute__((noinline)) void visible_actors_collect(void){
  unsigned n=0;const Motion *m=motion;int left=cam_x-32,top=cam_y;
  for(unsigned i=0;i<=MAX_ENEMIES;i++,m++){
   int x=(m->x>>8)-left,y=(m->y>>8)-top;
@@ -87,7 +87,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) void dormant_motion_prepar
  * is deliberately held; sleeping/stone/special poses retain their real state.
  * Nearby dormant bodies can share images, but never bypass walls/closed doors,
  * invisibility, palette differences or the sixteen-living-OBJ ceiling. */
-static UI_FN __attribute__((target("thumb"),minsize)) void draw_dormant_monsters(int *sprite_slot){
+static UI_FN __attribute__((target("thumb"),minsize)) void draw_dormant_monsters(int *sprite_slot,const uint8_t *plan){
  if(game.area)return;
  uint16_t candidates[MAX_ENEMIES];unsigned count=0;
 #if DORMANT_SKIP_CHECK
@@ -95,7 +95,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) void draw_dormant_monsters
 #endif
  for(unsigned n=0;n<visible_actor_count;n++){
   unsigned i=visible_actors[n];if(!i--)continue; /* motion index -> enemy */
-  if(game.enemies[i].alive!=2||game_enemy_hidden(&game,i))continue;
+  if(game.enemies[i].alive!=2||plan[i+1]==ACTOR_NOT_VISIBLE)continue;
   if(!infravision_frame&&closed_door_monster_hidden(i))continue;
   int dx=(int)game.enemies[i].x-game.x,dy=(int)game.enemies[i].y-game.y;
   unsigned key=((unsigned)(dx*dx+dy*dy)<<7)|i,at=count++;
@@ -108,11 +108,11 @@ static UI_FN __attribute__((target("thumb"),minsize)) void draw_dormant_monsters
   const uint8_t *base=art->n;int frames=art->idle,anim=0;
   if(game_spell_stoned(i))monster_stone_pose(i,m,&base,&frames,&anim);
   else if(game_enemy_special(&game,i))monster_special_pose(i,m,&base,&frames,&anim);
-  unsigned bank=monster_palette_bank(game.enemies[i].kind,0);
+  unsigned bank=plan[i+1]&15,band=plan[i+1]>>4;
   int wx=(m->x>>8)-32,wy=(m->y>>8)-63,foot=m->y>>8;
-  actor_infra_tint=infravision_frame&&(closed_door_monster_hidden(i)||lighting_at(wx+32,foot-16));
+  actor_infra_tint=infravision_frame&&(closed_door_monster_hidden(i)||band);
   crowd_dormant_actor=(base==art->n&&anim==0)?(int)i:-1;
-  int slot=crowd_actor_frame(sprite_slot,base,m->dir,anim,frames,wx,wy,foot,&bank,1);
+  int slot=crowd_actor_frame(sprite_slot,base,m->dir,anim,frames,wx,wy,foot,&bank,1,band);
   crowd_dormant_actor=-1;
   actor_infra_tint=0;
   if(slot>=0)add_obj(wx-cam_x,wy-cam_y,foot,slot*64,bank,0,3);

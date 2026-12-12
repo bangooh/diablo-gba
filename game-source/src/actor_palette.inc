@@ -18,34 +18,30 @@ static UI_FN void actor_palette_refresh(void){
   for(unsigned i=1;i<16;i++)R16(0x05000200+b*32+i*2)=R16(0x05000200+source*32+light_obj[source*16+i]*2);
  }
 }
-THUMB_FN static UI_FN void actor_palette_plan(void){
+/* Once per visible actor, share hidden state and light/palette lookups with
+ * the later active and dormant passes. The plan is local to draw(); only
+ * entries passing visible_actors_collect's identical bounds may be read. */
+enum { ACTOR_NOT_VISIBLE=255 };
+THUMB_FN static UI_FN void actor_palette_plan(uint8_t *plan){
  unsigned reserved=(1u<<3)|(1u<<5)|(1u<<15),dark=0;
  actor_palette_hw_actors=actor_palette_cpu_actors=0;
- if(coop_active||game.area||(DEATH_SPRITES&&DEATH_SPRITE_STATE->count)){
-  actor_palette_state_plan(&actor_palettes,65535,0);return;
- }
- /* Protect all co-op class banks even if a remote hero is offscreen. This
-  * also preserves the scene's class-palette sharing when members reappear. */
- if(coop_active)reserved|=(1u<<0)|(1u<<4)|(1u<<6);
- unsigned infravision=infravision_frame;
+ unsigned hardware=!(coop_active||game.area||(DEATH_SPRITES&&DEATH_SPRITE_STATE->count));
  int target=game.attack_wait?game.swing_target:game.target;
  for(unsigned n=0;n<visible_actor_count;n++){
-  unsigned i=visible_actors[n]; /* on-screen motions in ascending order */
-  if(i&&!game.enemies[i-1].alive)continue;
+  unsigned i=visible_actors[n];
+  if(i&&(!game.enemies[i-1].alive||game_enemy_hidden(&game,i-1))){plan[i]=ACTOR_NOT_VISIBLE;continue;}
   const Motion *m=&motion[i];
-  if(i&&game_enemy_hidden(&game,i-1))continue; /* pure; on-screen only */
-  unsigned bank=i?monster_palette_bank(game.enemies[i-1].kind,!coop_active&&(int)i-1==target):hero_palette_bank(hero_render_variants[coop_active?coop_id:0]==27?3:game_hero_class());
+  unsigned selected=!coop_active&&(int)i-1==target;
+  unsigned bank=i?monster_palette_bank(game.enemies[i-1].kind,selected):hero_palette_bank(hero_render_variants[coop_active?coop_id:0]==27?3:game_hero_class());
+  unsigned band=lighting_at(m->x>>8,(m->y>>8)-16);
   reserved|=1u<<bank;
-  if(!(i&&infravision)&&lighting_at(m->x>>8,(m->y>>8)-16))dark|=1u<<bank;
+  if(!(i&&infravision_frame)&&band)dark|=1u<<bank;
+  /* Dormant rendering never highlights the target, even when the palette
+   * planner had to reserve the highlighted variant for a stale target. */
+  if(i&&selected&&game.enemies[i-1].alive==2)bank=monster_palette_bank(game.enemies[i-1].kind,0);
+  plan[i]=(uint8_t)(bank|(band<<4));
  }
- if(coop_active)for(unsigned i=0;i<4;i++)if(i!=coop_id&&(coop_members&(1u<<i))){
-  const Motion *m=&coop_motion[i];int x=(m->x>>8)-cam_x,y=(m->y>>8)-cam_y;
-  if(x<-32||x>272||y<0||y>208)continue;
-  unsigned cls=coop_players[i].hero.reserved&255;if(cls>2)cls=0;
-  unsigned bank=hero_palette_bank(hero_render_variants[i]==27?3:cls);reserved|=1u<<bank;
-  if(!infravision&&lighting_at(m->x>>8,(m->y>>8)-16))dark|=1u<<bank;
- }
- actor_palette_state_plan(&actor_palettes,reserved,dark);
+ actor_palette_state_plan(&actor_palettes,hardware?reserved:65535,hardware?dark:0);
 }
 /* Return the OAM bank and only the residual software band. Raw tile caches
  * then survive transitions between bright and hardware-dark actor palettes. */

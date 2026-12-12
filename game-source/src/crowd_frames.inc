@@ -45,9 +45,9 @@ static UI_FN unsigned crowd_image_clear(unsigned slot,int wx,int wy,int foot){
 #ifndef CROWD_IMAGE_CLEAR
 #define CROWD_IMAGE_CLEAR(slot,wx,wy,foot) crowd_image_clear(slot,wx,wy,foot)
 #endif
-THUMB_FN static UI_FN int crowd_actor_frame(int *next,const uint8_t *base,int dir,int frame,int count,int wx,int wy,int foot,unsigned *bank,int monster){
+THUMB_FN static UI_FN int crowd_actor_frame(int *next,const uint8_t *base,int dir,int frame,int count,int wx,int wy,int foot,unsigned *bank,int monster,unsigned light){
  if(monster&&!game.area){
-  unsigned band=lighting_at(wx+32,foot-16);
+  unsigned band=light;
   if(infravision_frame)band=actor_infra_tint?2:0;
   unsigned display=band==2?5:actor_palette_resolve(*bank,&band);
   for(int slot=1;slot<*next;slot++){
@@ -60,7 +60,7 @@ THUMB_FN static UI_FN int crowd_actor_frame(int *next,const uint8_t *base,int di
  }
  if(*next>=(game.area?13:11))return -1;
  int slot=*next;
- *bank=load_town_frame(slot,base,dir,frame,count,wx,wy,foot,*bank);
+ *bank=load_town_frame(slot,base,dir,frame,count,wx,wy,foot,*bank,light);
  if(monster&&(actor_hidden_slots&(1u<<slot)))return -1;
  ++*next;return slot;
 }

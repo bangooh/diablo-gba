@@ -4,6 +4,13 @@
  * For stress scenes control[5] = casts16 | arrows8 | spell-bolts8;
  * control[6] high byte = active monsters; control[7] = placed8 | living8 | actor-OAM8 | effect-OAM8. OAM counts reflect
  * the completed draw plan, not merely spell requests. Sample once per tick. */
+/* Opt in separately to leave the original nine measured scenes unchanged.
+ * 15/16 combine a wall, hostile volleys and player Fire Wall/Chain Lightning. */
+#ifdef COMBAT_STRESS_COMBINED
+#define COMBINED_BARRAGE(s) ((s)==15||(s)==16)
+#else
+#define COMBINED_BARRAGE(s) 0
+#endif
 volatile unsigned perf_control[8];
 static UI_FN void perf_setup(void){
  perf_control[1]=123;while(!perf_control[0]){}
@@ -40,7 +47,7 @@ static UI_FN void perf_setup(void){
   int origin_x=game.x,origin_y=game.y,best_score=-2147483647,bx=-1,by=-1;
   for(int y=5;y<MAP_H-5;y++)for(int x=5;x<MAP_W-5;x++){
    if(!game_walkable(&game,x,y))continue;
-   if(scene==14&&game.map[y-1][x]&&game.map[y+1][x]&&game.map[y][x-1]&&game.map[y][x+1])continue;
+   if((scene==14||COMBINED_BARRAGE(scene))&&game.map[y-1][x]&&game.map[y+1][x]&&game.map[y][x-1]&&game.map[y][x+1])continue;
    unsigned cells=0;
    for(int dy=-4;dy<=4;dy++)for(int dx=-4;dx<=4;dx++)
     if((dx||dy)&&game_walkable(&game,x+dx,y+dy))cells++;
@@ -60,7 +67,7 @@ static UI_FN void perf_setup(void){
    for(int dy=-radius;dy<=radius&&n<24;dy++)for(int dx=-radius;dx<=radius&&n<24;dx++){
     if(dx!=-radius&&dx!=radius&&dy!=-radius&&dy!=radius)continue;
     int x=bx+dx,y=by+dy;if(!game_walkable(&game,x,y))continue;
-    unsigned kind=scene==13?(n%3==0?MONSTER_BURNING_BOW:n%3==1?MONSTER_ADVOCATE:MONSTER_BLACK_KNIGHT):MONSTER_BLACK_KNIGHT;
+    unsigned kind=(scene==13||COMBINED_BARRAGE(scene))?(n%3==0?MONSTER_BURNING_BOW:n%3==1?MONSTER_ADVOCATE:MONSTER_BLACK_KNIGHT):MONSTER_BLACK_KNIGHT;
     game.enemies[n]=(Enemy){x,y,30000,1,kind,30000};game.enemy_facing[n]=0;n++;
    }
   perf_control[7]=n;
@@ -71,6 +78,7 @@ static UI_FN void perf_setup(void){
  if(scene==9||scene==11||scene==14)game_spell_grant(SPELL_CHAIN);
  if(scene==10)game_spell_grant(SPELL_FIREWALL);
  if(scene==12)game_spell_grant(SPELL_NOVA);
+ if(COMBINED_BARRAGE(scene))game_spell_grant(scene==15?SPELL_FIREWALL:SPELL_CHAIN);
  active_game=session_hero=1;menu_mode=0;map_visible=0;map_init=1;map_last_area=-1;
  load_scene();reset_visuals();draw(0);reveal_scene();
  region_error=0;perf_control[1]=1;
@@ -82,12 +90,13 @@ static UI_FN void perf_update(void){
  if(scene>=10)for(unsigned i=0;i<MAX_ENEMIES;i++)if(game.enemies[i].alive)game.enemies[i].hp=30000;
  if(scene>=8&&game.ticks-perf_control[2]>=20){
   perf_control[2]=game.ticks;
-  if(scene==13){
+  if(scene==13||COMBINED_BARRAGE(scene)){
    /* Sustained hostile barrage uses the normal bounded pool and aiming. */
    for(unsigned i=0;i<24;i++)if(game.enemies[i].alive==1){
     if(game.enemies[i].kind==MONSTER_BURNING_BOW)game_monster_arrow(&game,i);
     else if(game.enemies[i].kind==MONSTER_ADVOCATE)game_monster_cast(&game,i,SPELL_FIREBALL);
    }
+   if(COMBINED_BARRAGE(scene))game_spell_request(&game,scene==15?SPELL_FIREWALL:SPELL_CHAIN);
   }else game_spell_request(&game,scene==8||scene==10?SPELL_FIREWALL:scene==12?SPELL_NOVA:SPELL_CHAIN);
  }
  if(scene>=10&&perf_control[3]!=game.ticks){

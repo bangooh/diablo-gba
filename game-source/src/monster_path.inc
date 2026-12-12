@@ -7,7 +7,7 @@
  * Native flags are mapped through monsters.json.source_id, including uniques.
  * All six native L1/L2/L3 door orientations use the same approach contract. */
 enum { MONSTER_PATH_SIDE=41,MONSTER_PATH_CELLS=1681,MONSTER_PATH_NODES=128,
-       MONSTER_PATH_BUDGET=384,MONSTER_PATH_FREE=0,MONSTER_PATH_BLOCKED=1,MONSTER_PATH_VISITED=2,
+       MONSTER_PATH_BUDGET=384,MONSTER_PATH_UNKNOWN=0,MONSTER_PATH_BLOCKED=1,MONSTER_PATH_VISITED=2,MONSTER_PATH_FREE=3,
        MONSTER_PATH_SEARCH=1,MONSTER_PATH_DOORS=2 };
 #define monster_path_flags monster71_path
 static AI_ROM void monster_check_doors(Game *g,int i){
@@ -41,9 +41,12 @@ static void monster_path_block(uint8_t *cells,int ox,int oy,int x,int y){
 }
 static int monster_path_cell(uint8_t *cells,const Game *g,int i,int ox,int oy,int x,int y){
  if((unsigned)x>=MONSTER_PATH_SIDE||(unsigned)y>=MONSTER_PATH_SIDE)return 0;
- unsigned p=y*MONSTER_PATH_SIDE+x;if(monster_path_state(cells,p)==MONSTER_PATH_BLOCKED)return 0;
- if(!monster_hazard_free(g,i,ox+x,oy+y)){monster_path_set(cells,p,MONSTER_PATH_BLOCKED);return 0;}
- return 1;
+ unsigned p=y*MONSTER_PATH_SIDE+x,state=monster_path_state(cells,p);
+ if(state!=MONSTER_PATH_UNKNOWN)return state!=MONSTER_PATH_BLOCKED;
+ unsigned wx=(unsigned)(ox+x),wy=(unsigned)(oy+y);
+ int pass=wx<MAP_W&&wy<MAP_H&&g->map[wy][wx]&&monster_hazard_free(g,i,wx,wy);
+ monster_path_set(cells,p,pass?MONSTER_PATH_FREE:MONSTER_PATH_BLOCKED);
+ return pass;
 }
 static unsigned monster_path_distance(int x,int y,int tx,int ty){unsigned dx=abs_i(tx-x),dy=abs_i(ty-y);return dx>dy?dx:dy;}
 /* Packed frontier: local cell11bits, first direction3bits, distance8bits,
@@ -60,21 +63,18 @@ static unsigned monster_path_expanded,monster_path_frontier_peak;
 #endif
 static AI_ROM int monster_path_step(const Game *g,int i,int tx,int ty){
  /*421-byte two-bit map +512-byte frontier; no static world/actor allocation.
-  * Block terrain in one pass, then props and actor reservations once each.
-  * Firewall cells are queried lazily; a visited cell remains usable for
-  * diagonal clearance, unlike a solid cell. */
+  * Mark props and actor reservations up front. Terrain and firewalls do
+  * not change during this search: resolve each other cell on first use.
+  * A visited cell remains usable for diagonal clearance. */
  uint8_t cells[(MONSTER_PATH_CELLS+3)/4]={0};uint32_t heap[MONSTER_PATH_NODES];
  const Enemy *e=&g->enemies[i];int ox=e->x-MONSTER_PATH_SIDE/2,oy=e->y-MONSTER_PATH_SIDE/2;
  if((unsigned)tx>=MAP_W||(unsigned)ty>=MAP_H)return -1;
- for(int y=0;y<MONSTER_PATH_SIDE;y++)for(int x=0;x<MONSTER_PATH_SIDE;x++){
-  unsigned wx=(unsigned)(ox+x),wy=(unsigned)(oy+y);
-  if(wx>=MAP_W||wy>=MAP_H||!g->map[wy][wx])monster_path_set(cells,y*MONSTER_PATH_SIDE+x,MONSTER_PATH_BLOCKED);
- }
+ int opens_doors=monster_path_flags[game_monster_base_kind(e->kind)]&MONSTER_PATH_DOORS;
  for(int p=0;p<MAX_PROPS;p++){
   const Prop *prop=&g->props[p];
   /* Native PosOkMonst3 allows future door cells; the first move still uses
    * can_step after MonstCheckDoors has opened an approachable door. */
-  if((monster_path_flags[game_monster_base_kind(e->kind)]&MONSTER_PATH_DOORS)&&game_prop_is_door(prop->kind))continue;
+  if(opens_doors&&game_prop_is_door(prop->kind))continue;
   if(game_prop_is_large_fountain(prop->kind)){
    for(int y=(int)prop->y-1;y<=(int)prop->y;y++)for(int x=(int)prop->x-1;x<=(int)prop->x;x++)monster_path_block(cells,ox,oy,x,y);
    continue;
@@ -94,9 +94,22 @@ static AI_ROM int monster_path_step(const Game *g,int i,int tx,int ty){
  }
  unsigned center=MONSTER_PATH_CELLS/2,count=0,expanded=0,start=monster_path_distance(e->x,e->y,tx,ty),best=start;
  int partial=-1,far_target=(unsigned)(tx-ox)>=MONSTER_PATH_SIDE||(unsigned)(ty-oy)>=MONSTER_PATH_SIDE;
- monster_path_set(cells,center,MONSTER_PATH_VISITED);monster_path_push(heap,&count,center|(2*start<<22));
+ /* Starting on a fire still allows escape, but not using that fire as
+  * a clear diagonal corner later. The origin overrides reservations. */
+ monster_path_set(cells,center,monster_hazard_free(g,i,e->x,e->y)?MONSTER_PATH_VISITED:MONSTER_PATH_BLOCKED);
 #ifdef MONSTER_PATH_PROFILE
- monster_path_expanded=0;monster_path_frontier_peak=1;
+ monster_path_expanded=monster_path_frontier_peak=0;
+#endif
+ /* A diagonal goal also needs both orthogonal neighbors of the target.
+  * When all four are closed there is no goal. Only remote targets may
+  * accept a partial route, so never short-circuit those searches. */
+ int gx=tx-ox,gy=ty-oy;
+ if(!far_target&&
+    !monster_path_cell(cells,g,i,ox,oy,gx-1,gy)&&!monster_path_cell(cells,g,i,ox,oy,gx+1,gy)&&
+    !monster_path_cell(cells,g,i,ox,oy,gx,gy-1)&&!monster_path_cell(cells,g,i,ox,oy,gx,gy+1))return -1;
+ monster_path_push(heap,&count,center|(2*start<<22));
+#ifdef MONSTER_PATH_PROFILE
+ monster_path_frontier_peak=1;
 #endif
  while(count&&expanded<MONSTER_PATH_BUDGET){
   uint32_t node=monster_path_pop(heap,&count);unsigned p=node&2047,first=(node>>11)&7,depth=(node>>14)&255;expanded++;

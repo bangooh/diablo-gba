@@ -68,5 +68,7 @@ subprocess.run([sys.executable, str(r/"tests/test_build_regressions.py")], check
 subprocess.run([sys.executable, str(r/"tests/test_brightness.py")], check=True)
 subprocess.run([sys.executable, str(r/"tests/test_fixed_ui.py")], check=True)
 
-for test in ("test_object_order.py", "test_lightning_trail.py", "test_projectile_walk.py", "test_travel_prompt.py", "test_effect_positions.py", "test_monster_hazard_query.py"):
+for test in ("test_object_order.py", "test_lightning_trail.py", "test_projectile_walk.py",
+             "test_travel_prompt.py", "test_effect_positions.py", "test_monster_hazard_query.py",
+             "test_monster_path.py", "test_actor_plan.py", "test_effect_atlas.py"):
  subprocess.run([sys.executable,str(r/"tests"/test)],check=True)

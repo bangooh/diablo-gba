@@ -1331,8 +1331,7 @@ static __attribute__((noinline)) void actor_mask_and_light(uint8_t *pixels,uint3
     }
     lighting_actor(pixels,band,bank,tiles);
 }
-static unsigned load_town_frame(int slot,const uint8_t *base,int dir,int frame,int count,int wx,int wy,int foot,unsigned bank){
-    unsigned band=lighting_at(wx+32,foot-16);
+static unsigned load_town_frame(int slot,const uint8_t *base,int dir,int frame,int count,int wx,int wy,int foot,unsigned bank,unsigned band){
     if(!game.area&&slot>0&&infravision_frame)band=actor_infra_tint?2:0;
     unsigned display_bank=band==2?5:actor_palette_resolve(bank,&band);
     if(light_actors[slot]==band && light_banks[slot]==bank && last_asset[slot]==base && last_dir[slot]==dir && last_frame[slot]==frame && mask_x[slot]==wx && mask_y[slot]==wy && actor_mask_foot[slot]==foot && actor_mask_window_valid(slot,wx,wy))return display_bank;
@@ -1764,7 +1763,7 @@ typedef struct {uint16_t keys[EFFECT_TILE_SLOTS],tiles[EFFECT_TILE_SLOTS];unsign
 /* Plans retain the spell identity even when the atlas budget chooses its
  * independently source-reduced16px form. Never substitute another spell. */
 static UI_FN unsigned spell_image(unsigned cls,unsigned frame){return (cls<<8)|((frame/3)%spell_effect_geometry[cls].frames+1);}
-static UI_FN void effect_plan_add(EffectPlan *p,unsigned image){
+THUMB_FN static __attribute__((noinline)) void effect_plan_add(EffectPlan *p,unsigned image){
  if(!image)return;for(unsigned i=0;i<p->count;i++)if(p->keys[i]==image)return;
  if(p->count<(game.area?10:EFFECT_TILE_SLOTS))p->keys[p->count++]=(uint16_t)image;
 }
@@ -1774,7 +1773,7 @@ static UI_FN void effect_plan_spell(EffectPlan *p,unsigned image){
   if(p->count+missing<=(game.area?10:EFFECT_TILE_SLOTS)){for(unsigned j=0;j<n;j++)effect_plan_add(p,((first+j)<<8)|(image&255));return;}}
  effect_plan_add(p,image);
 }
-static UI_FN unsigned effect_plan_tile(const EffectPlan *p,unsigned image){
+THUMB_FN static __attribute__((noinline)) unsigned effect_plan_tile(const EffectPlan *p,unsigned image){
  for(unsigned i=0;i<p->count;i++)if(p->keys[i]==image)return p->tiles[i];return EFFECT_TILE_NONE;
 }
 static UI_FN void effect_plan_commit(EffectPlan *p){
@@ -1786,14 +1785,19 @@ static UI_FN void effect_plan_commit(EffectPlan *p){
  for(unsigned i=p->count;i&&(blocks>(game.area?10:EFFECT_TILE_SLOTS)||count>(game.area?2:11));){--i;if(large[i]){large[i]=0;blocks-=3;count--;}}
  uint8_t used[EFFECT_TILE_SLOTS]={0};
  unsigned first=game.area?6:0,limit=game.area?16:EFFECT_TILE_SLOTS;
+ /* Each pass places equal-sized, disjoint images. Every candidate
+  * skipped earlier in this pass stays unusable. Small images restart
+  * at the beginning so they can still fill holes between large ones. */
+ unsigned cursor[2]={first,first};
  for(unsigned pass=0;pass<2;pass++)for(unsigned i=0;i<p->count;i++)if(large[i]==(pass==0)){
   unsigned n=large[i]?4:1,slot;
-  for(slot=first;slot+n<=limit;slot++){
+  for(slot=cursor[pass];slot+n<=limit;slot++){
    if(effect_tile_address(slot+n-1)!=effect_tile_address(slot)+(n-1)*4)continue;
    unsigned free=1;for(unsigned j=0;j<n;j++)if(used[slot+j])free=0;
    if(free)break;
   }
   if(slot+n>limit){p->tiles[i]=EFFECT_TILE_NONE;continue;}
+  cursor[pass]=slot+n;
   for(unsigned j=0;j<n;j++)used[slot+j]=1;
   p->tiles[i]=(uint16_t)slot;
  }
@@ -1956,7 +1960,7 @@ static UI_FN void coop_draw_remote(unsigned frame,int *sprite_slot){
   if(*sprite_slot>=13)continue;int slot=(*sprite_slot)++;
   unsigned bank=hero_palette_bank(variant==27?3:cls);
   int lift=variant==27?63:60;
-  bank=load_town_frame(slot,pose.asset,p->facing,pose.frame,pose.count,(m->x>>8)-32,(m->y>>8)-lift,m->y>>8,bank);
+  bank=load_town_frame(slot,pose.asset,p->facing,pose.frame,pose.count,(m->x>>8)-32,(m->y>>8)-lift,m->y>>8,bank,lighting_at(m->x>>8,(m->y>>8)-16));
   add_obj(x-32,y-lift,m->y>>8,slot*64,(int)bank,0,3);
  }
 }
@@ -1971,7 +1975,7 @@ static UI_FN void draw_town_npcs(unsigned frame,int *sprite_slot){
   if(x<-32||x>272||y<0||y>208)continue;
   if(*sprite_slot>=13)break;
   int slot=(*sprite_slot)++;
-  load_town_frame(slot,npc_assets[i],i>=9?i-9:0,i==2&&butcher_quest==2?0:(int)(frame/9)%npc_frames[i],npc_frames[i],wx-32,wy-63,wy,i>=9?6:6+i);
+  load_town_frame(slot,npc_assets[i],i>=9?i-9:0,i==2&&butcher_quest==2?0:(int)(frame/9)%npc_frames[i],npc_frames[i],wx-32,wy-63,wy,i>=9?6:6+i,lighting_at(wx,wy-16));
   add_obj(x-32,y-63,wy,slot*64,i>=9?6:6+i,0,3);
  }
 }
@@ -2112,20 +2116,22 @@ static void draw(unsigned frame){
     closed_door_prepare();closed_door_skipped=0;
     dormant_motion_prepare();
     visible_actors_collect();
-    actor_palette_plan();
+    uint8_t actor_plan[MAX_ENEMIES+1];
+    actor_palette_plan(actor_plan);
     object_count=0;int sprite_slot=0;
-    for(int i=0;i<MAX_ENEMIES+1;i++){
-        if(i==1)coop_draw_remote(frame,&sprite_slot);
+    /* Remote heroes keep their place between the local hero and monsters,
+     * including when the local hero is offscreen or the list is empty. */
+    unsigned remote_at=visible_actor_count&&visible_actors[0]==0;
+    for(unsigned n=0;;n++){
+        if(n==remote_at)coop_draw_remote(frame,&sprite_slot);
+        if(n>=visible_actor_count)break;
+        int i=visible_actors[n];
         /* Keep room for projectiles/HUD and bound 64px OBJ scanline work.
          * Dungeon image slots11/12 still belong exclusively to spells. */
         if(game.area?sprite_slot>=13:object_count>=16)break;
         if(i && game.enemies[i-1].alive!=1)continue;
+        if(actor_plan[i]==ACTOR_NOT_VISIBLE)continue;
         Motion *m=&motion[i];int moving=m->elapsed<m->total;
-        int x=(m->x>>8)-cam_x,y=(m->y>>8)-cam_y;
-        /* Cheap screen bounds first: game_enemy_hidden is pure, so testing it
-         * only for on-screen actors skips the call for most of the 112. */
-        if(x<-32||x>272||y<0||y>208)continue;
-        if(i && game_enemy_hidden(&game,i-1))continue;
         unsigned behind_door=i&&closed_door_monster_hidden((unsigned)i-1);
         if(behind_door&&!infravision_frame){closed_door_skipped++;continue;}
         const uint8_t *base;int count,anim;
@@ -2151,17 +2157,15 @@ static void draw(unsigned frame){
 #endif
             }
         }
-        int target=game.attack_wait?game.swing_target:game.target;
-        int selected=!coop_active && i && i-1==target;
-        unsigned bank=i?monster_palette_bank(game.enemies[i-1].kind,selected):hero_palette_bank(hero_render_variants[coop_active?coop_id:0]==27?3:game_hero_class());
+        unsigned bank=actor_plan[i]&15,band=actor_plan[i]>>4;
         int lift=i||hero_render_variants[coop_active?coop_id:0]==27?63:60;
-        actor_infra_tint=i&&infravision_frame&&(behind_door||lighting_at(m->x>>8,(m->y>>8)-16));
-        int slot=crowd_actor_frame(&sprite_slot,base,m->dir,anim,count,(m->x>>8)-32,(m->y>>8)-lift,m->y>>8,&bank,i!=0);
+        actor_infra_tint=i&&infravision_frame&&(behind_door||band);
+        int slot=crowd_actor_frame(&sprite_slot,base,m->dir,anim,count,(m->x>>8)-32,(m->y>>8)-lift,m->y>>8,&bank,i!=0,band);
         actor_infra_tint=0;
         if(slot<0)continue;
-        add_obj(x-32,y-lift,m->y>>8,slot*64,bank,0,3);
+        add_obj((m->x>>8)-cam_x-32,(m->y>>8)-cam_y-lift,m->y>>8,slot*64,bank,0,3);
     }
-    draw_dormant_monsters(&sprite_slot);
+    draw_dormant_monsters(&sprite_slot,actor_plan);
     draw_town_npcs(frame,&sprite_slot);
     for(int i=sprite_slot;i<13;i++)d_raw_ref[i]=255;
     death_sprite_coop_plan((unsigned)sprite_slot);
