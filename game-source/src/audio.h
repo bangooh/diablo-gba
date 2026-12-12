@@ -44,6 +44,9 @@ void audio_ui(unsigned cue);
 void audio_spell(unsigned spell);
 void audio_quest_complete(void);
 void audio_hazard(unsigned type);
+/* Foreground event, coalesced until the next item sound update. Zero is idle. */
+extern uint8_t container_audio_pending;
+void audio_container(void);
 void audio_monster(unsigned kind,unsigned action); /* attack=0, hit=1, death=2 */
 /* Single voices use ROM DMA2; overlapping item/combat uses the bounded CPU
  * mixer. Music block DMA requires IRQ service within12ms; call audio_stop

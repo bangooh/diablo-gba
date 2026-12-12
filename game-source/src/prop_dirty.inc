@@ -10,16 +10,42 @@ static UI_FN void prop_mask_rect(int x,int y,int width,int height){
  for(unsigned actor=0;actor<13;actor++)if(mask_x[actor]<x+width&&mask_x[actor]+64>x&&mask_y[actor]<y+height&&mask_y[actor]+64>y)last_frame[actor]=-1;
  death_sprite_invalidate_rect(x,y,width,height);
 }
+/* tools/check_door_bounds.py verifies these 8px-aligned bounds against
+ * both states, including wall depth, stippling and the L1 neighbor seam. */
+THUMB_FN static UI_FN int door_redraw(const Prop *p,unsigned region,unsigned before,unsigned after){
+ unsigned closed;
+ int x=DUNGEON_ORIGIN+((int)p->x-p->y)*16-16,foot=72+(p->x+p->y)*8;
+ int width=32,height;
+ if(region==1){
+  closed=PROP_L1DOORS_BASE+p->kind-PROP_DOOR_L;
+  if(p->kind==PROP_DOOR_R)x-=16;
+  width=48;height=72;
+ }else if(region==2){
+  closed=PROP_L2DOORS_BASE+p->kind-PROP_L2_DOOR_L;height=48;
+ }else{
+  closed=PROP_L3DOORS_BASE+p->kind-PROP_L3_DOOR_L;height=56;
+ }
+ if(!((before==closed&&after==closed+2)||(after==closed&&before==closed+2)))return 0;
+ int left=render_tile(x),top=render_tile(foot-height);
+ for(int ty=top;ty<top+height/8;ty++)for(int tx=left;tx<left+width/8;tx++){
+  unsigned slot=render_slot(tx,ty);
+  if(ring_x[slot]==tx&&ring_y[slot]==ty){terrain_invalidate(slot);ring_y[slot]=RING_INVALID;}
+ }
+ prop_mask_rect(x,foot-height,width,height);
+ return 1;
+}
 static UI_FN void prop_frame_changed(int index,unsigned before,unsigned after){
  if(index<0||index>=MAX_PROPS||before==after)return;
  const Prop *p=&game.props[index];
  /* Door state changes collision via the prop, not game.map. Only its art
   * anchor/occlusion byte changes; leave every other prepared wall untouched.
   * Quest/map topology changes still use the full quest_redraw path. */
+ unsigned region=0;
  if(p->kind>=PROP_L2_DOOR_L&&p->kind<=PROP_L3_DOOR_R){
-  game_world_door_overlay(&game,(unsigned)index,town_map,(uint8_t*)town_map+12800);
+  region=game_world_door_overlay(&game,(unsigned)index,town_map,(uint8_t*)town_map+12800);
   fixed_world_wall_cell(p->x,p->y,game_world_art(dungeon_level)->height/16);
- }
+ }else if((p->kind==PROP_DOOR_L||p->kind==PROP_DOOR_R)&&dungeon_level<=4)region=1;
+ if(region&&door_redraw(p,region,before,after))return;
  int x=DUNGEON_ORIGIN+((int)p->x-p->y)*16-32,y=72+(p->x+p->y)*8-64;
  if(p->kind==PROP_BURNING_CROSS){x+=8;y-=8;}
  unsigned a=before-PROP_WATER_CANDLE_BASE,b=after-PROP_WATER_CANDLE_BASE;

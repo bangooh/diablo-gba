@@ -337,6 +337,7 @@ static const uint8_t hud_glyph_index[256]={
 };
 static int clamp(int n,int lo,int hi){return n<lo?lo:n>hi?hi:n;}
 static UI_FN void item_sound_update(void){
+ if(container_audio_pending)audio_container();
  for(unsigned i=0;i<2;i++)if(item_sound_seen[i]!=item_sound_events[i]){item_sound_seen[i]=item_sound_events[i];audio_queue_item(item_sound_seen[i]&255,i);}
 }
 static UI_FN void boss_sound_update(void){
@@ -699,6 +700,7 @@ static UI_FN void load_scene(void){
     quest_tile_ready=0;highlighted_drop=-1;floor_count[0]=floor_count[1]=floor_list=0;
     automap_load_markers();
     last_spell_icon=~0u;spell_audio_seen=spell_audio_event;hazard_audio_seen=hazard_audio_event;
+    container_audio_pending=0;
     dma(firebolt_tiles,(void*)(0x06010000+868*32),sizeof(firebolt_tiles));
     dma(levelup_tiles,(void*)(0x06010000+1000*32),sizeof(levelup_tiles));
     /* Shared solid32px-tall translucent panel. */
@@ -1526,7 +1528,7 @@ THUMB_FN static UI_FN void vital_bars(void){
         const uint8_t *source=(const uint8_t*)spell_flat_icons[spell];
         uint8_t *pixels=(uint8_t*)load_buffer;
         for(unsigned row=0;row<3;row++)for(unsigned i=0;i<96;i++){
-            pixels[row*128+i]=source[row*96+i];
+            pixels[(row+1)*128+i]=source[row*96+i];
         }
         unsigned index=256+SPELL_FLAT_PALETTE_BANK*16+SPELL_FLAT_FIRST_COLOR;
         for(unsigned shade=0;shade<4;shade++,index++){
@@ -1536,8 +1538,9 @@ THUMB_FN static UI_FN void vital_bars(void){
         }
         dma(load_buffer,(void*)(0x06010000+1008*32),512);last_spell_icon=key;
     }
-    /* Visible24x24 at212,102: bottom125 mirrors CharBut at4,113..125. */
-    oam[126*4]=102;oam[126*4+1]=212|0x8000;oam[126*4+2]=1008|(SPELL_FLAT_PALETTE_BANK<<12);
+    /* Put the transparent 8px above the icon. Its visible 24x24 stays at
+     * (212,102), and the OBJ no longer overlaps the globe on long tooltips. */
+    oam[126*4]=94;oam[126*4+1]=212|0x8000;oam[126*4+2]=1008|(SPELL_FLAT_PALETTE_BANK<<12);
     /* CharBut frame2, above HP. Same unspent-stat rule as DrawLevelUpIcon. */
     if(hero_progress.points){oam[127*4]=113|0x4000;oam[127*4+1]=4|0x8000;oam[127*4+2]=1000|(5<<12);}
     if(last_hp!=game.hp || last_mana!=game.mana || last_max_mana!=game.max_mana)last_hud_tick=0xffffffffu;

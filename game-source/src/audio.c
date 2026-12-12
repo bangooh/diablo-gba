@@ -31,6 +31,7 @@
 #include "../generated/hero_death_audio.h"
 #include "../generated/item_grab_audio.h"
 #include "../generated/ui_audio.h"
+#include "../generated/container_audio.h"
 #include "../generated/music_regions_packed.h"
 #ifndef R16
 #define R16(a) (*(volatile uint16_t *)(a))
@@ -54,12 +55,14 @@ static const Sample ending_music[]={
  {asset_audio_ending_common,ENDING_AUDIO_COMMON_OUTPUT_SAMPLES}
 };
 static volatile struct {int16_t predictor;uint8_t index,cow_reply;} ending_decoder;
-static const Sample effects[]={AUDIO_EFFECT_SAMPLES,HERO_DEATH_AUDIO_SAMPLES,ITEM_GRAB_AUDIO_SAMPLE,UI_AUDIO_SAMPLES};
-enum { ITEM_GRAB_EFFECT=AUDIO_EFFECT_COUNT+3, UI_EFFECT_BASE=AUDIO_EFFECT_COUNT+4 };
+static const Sample effects[]={AUDIO_EFFECT_SAMPLES,HERO_DEATH_AUDIO_SAMPLES,ITEM_GRAB_AUDIO_SAMPLE,UI_AUDIO_SAMPLES,CONTAINER_AUDIO_SAMPLES};
+enum { ITEM_GRAB_EFFECT=AUDIO_EFFECT_COUNT+3, UI_EFFECT_BASE=AUDIO_EFFECT_COUNT+4,
+       CONTAINER_EFFECT_BASE=UI_EFFECT_BASE+2 };
 enum { BOSS_INTRO_EFFECT_BASE=47+MONSTER_AUDIO_COUNT+ITEM_AUDIO_EXTRA_COUNT+HAZARD_AUDIO_COUNT,
        HERO_ERROR_EFFECT_BASE=BOSS_INTRO_EFFECT_BASE+BOSS_INTRO_AUDIO_COUNT,
        FOUNTAIN_EFFECT=HERO_ERROR_EFFECT_BASE+HERO_ERROR_AUDIO_COUNT };
-_Static_assert(FOUNTAIN_EFFECT==175&&sizeof(effects)/sizeof(effects[0])==AUDIO_EFFECT_COUNT+6,"stable original IDs; new effects append");
+_Static_assert(FOUNTAIN_EFFECT==175&&sizeof(effects)/sizeof(effects[0])==CONTAINER_EFFECT_BASE+CONTAINER_AUDIO_COUNT,"stable original IDs; new effects append");
+_Static_assert(CONTAINER_AUDIO_RATE==AUDIO_SAMPLE_RATE,"container sample rate");
 _Static_assert(BOSS_INTRO_AUDIO_COUNT==BOSS_INTRO_COUNT,"boss gameplay and audio IDs must agree");
 unsigned audio_music_enabled=1,audio_effects_enabled=1;
 unsigned audio_music_volume=AUDIO_MUSIC_VOLUME_DEFAULT;
@@ -370,7 +373,10 @@ static void effect_play(unsigned id,unsigned priority){
 void audio_update(void){
  if(!active)return;unsigned ime=R16(0x04000208);R16(0x04000208)=0;unsigned now=clock_samples();
  effects_feed(now);
- if(audio_effects_enabled&&!item_length&&!speech_length&&(!coop_active||!effect_length||effect_priority<6)){
+ /* Co-op serializes both voices. Leave simultaneous drops queued until
+  * the container finishes. Solo still mixes loot with the opening cue. */
+ if(audio_effects_enabled&&!item_length&&!speech_length&&(!coop_active||!effect_length||
+    (effect_priority<6&&effect_id-CONTAINER_EFFECT_BASE>=CONTAINER_AUDIO_COUNT))){
   unsigned type=item_pending[1]?1:0;
   if(item_pending[type]){
    if(coop_active)effect_length=0;
@@ -395,6 +401,17 @@ void audio_effect(unsigned id,unsigned priority){
 }
 void audio_ui(unsigned cue){
  if(cue<=AUDIO_UI_SELECT)audio_effect(UI_EFFECT_BASE+cue,4);
+}
+void audio_container(void){
+ unsigned kind=container_audio_pending;container_audio_pending=0;
+ unsigned cue;
+ switch(kind){
+ case PROP_SARC:cue=CONTAINER_AUDIO_SARC;break;
+ case PROP_BARREL:cue=CONTAINER_AUDIO_BARREL;break;
+ case PROP_CHEST:case PROP_CHEST_MEDIUM:case PROP_CHEST_LARGE:cue=CONTAINER_AUDIO_CHEST;break;
+ default:return;
+ }
+ audio_effect(CONTAINER_EFFECT_BASE+cue,4);
 }
 void audio_queue_item(unsigned kind,unsigned pickup){
  if(!active||!audio_effects_enabled||speech_length||kind>ITEM_SOUND_GRAB||pickup>1)return;

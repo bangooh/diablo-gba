@@ -1,4 +1,5 @@
 #include "game.h"
+#include "audio.h"
 #include "../generated/quest_objects71.h"
 #include "../generated/environment76.h"
 #include "../generated/story_names76.h"
@@ -94,6 +95,7 @@ static int explode_barrels(Game *g,unsigned first){
  }
  return 1;
 }
+uint8_t container_audio_pending;
 int game_open_prop(Game *g,int i){
  if(i<0||i>=MAX_PROPS||!g->props[i].kind||(g->props[i].state&&!game_prop_repeatable(g->props[i].kind)))return 0;
  if(game_prop_is_wall_trap(g->props[i].kind))return 0;
@@ -148,6 +150,9 @@ int game_open_prop(Game *g,int i){
   g->trap_spent|=(uint64_t)1<<i;game_trap_fire(g,p->x,p->y,g->x,g->y,type,seed);
  }
  if(p->kind==PROP_SARC||p->kind==PROP_BARREL)p->state=2;
+ /* Publish only after all placement checks commit. Loot and traps keep
+  * their own events, including for an empty or trapped chest. */
+ container_audio_pending=p->kind;
  return 1;
 }
 

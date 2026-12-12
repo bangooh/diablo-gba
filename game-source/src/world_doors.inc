@@ -53,19 +53,22 @@ unsigned game_world_doors(Game *g,uint32_t seed){
  if(world_door_region()&&dungeon_level<=12){int up[2],down[2];layout(seed,up,down);}
  return game_world_doors_prepared(g);
 }
-void game_world_door_overlay(const Game *g,unsigned index,uint16_t *tiles,uint8_t *depth){
- if(!g||!tiles||index>=MAX_PROPS)return;
- unsigned region=world_door_region();if(!region)return;
+unsigned game_world_door_overlay(const Game *g,unsigned index,uint16_t *tiles,uint8_t *depth){
+ if(!g||!tiles||index>=MAX_PROPS)return 0;
+ unsigned region=world_door_region();if(!region)return 0;
  const WorldArt *a=game_world_art(dungeon_level);
   const Prop *door=&g->props[index];unsigned kind=door->kind;
-  if(door->x>=80||door->y>=80)return;
-  if(region==2&&(kind!=PROP_L2_DOOR_L&&kind!=PROP_L2_DOOR_R))return;
-  if(region==3&&(kind!=PROP_L3_DOOR_L&&kind!=PROP_L3_DOOR_R))return;
+  if(door->x>=80||door->y>=80)return 0;
+  if(region==2&&(kind!=PROP_L2_DOOR_L&&kind!=PROP_L2_DOOR_R))return 0;
+  if(region==3&&(kind!=PROP_L3_DOOR_L&&kind!=PROP_L3_DOOR_R))return 0;
   unsigned cell=door->y*80+door->x,p=tiles[cell],left=kind==PROP_L2_DOOR_L||kind==PROP_L3_DOOR_L;
   unsigned closed=region==2?(left?537:539):(left?530:533),opened=region==2?(left?12:16):(left?537:540);
   /* Quest seals own their walls. A stale record must never paint over a seal. */
-  if(p!=closed&&p!=opened&&!(region==2&&p==(left?540u:541u)))return;
+  if(p!=closed&&p!=opened&&!(region==2&&p==(left?540u:541u)))return 0;
+  /* Raw native pieces and stale records require the full redraw bounds. */
+  unsigned transition=p==(door->state?closed:opened);
   p=door->state?opened:closed;tiles[cell]=(uint16_t)p;if(depth)depth[cell]=a->occludes[p];
+  return transition?region:0;
 }
 void game_world_doors_overlay(const Game *g,uint16_t *tiles,uint8_t *depth){
  for(unsigned i=0;i<MAX_PROPS;i++)game_world_door_overlay(g,i,tiles,depth);

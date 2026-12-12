@@ -362,7 +362,11 @@ static UI_FN __attribute__((target("thumb"),minsize)) void menu_render(void){
     if(active_game&&game.hp<=0){
      death_red_back();
      hud_transparent=1;unpack_font(game.area?asset_town_font:asset_dungeon_font);unpack_large_font();hud_transparent=0;
-    }else for(int y=2;y<18;y++)hud_text(3,y,"                        ");
+    }else{
+     /* Rows 16 and 17 share the globe tiles installed by panel_map(). */
+     for(int y=2;y<16;y++)hud_text(3,y,"                        ");
+     for(int y=16;y<18;y++)hud_text(4,y,"                      ");
+    }
     if(menu_mode==15){
      hud_title(6,3,"DIFFICULTY");for(unsigned i=0;i<GAME_DIFFICULTY_COUNT;i++){hud_text(6,7+2*i,game_difficulty_name(i));if(menu_choice==i)hud_text(4,7+2*i,"-");}
      hud_text(3,14,"APPLIES TO THE NEW WORLD");hud_text(4,16,"A SELECT  B BACK");return;
@@ -372,7 +376,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) void menu_render(void){
      if(confirm_action<MAX_DROPS){Item it=item_from_drop(&game.drops[confirm_action]);char name[64],row[25];item_name(&it,name);unsigned pos=0;
       for(unsigned line=0;line<3;line++){unsigned j=0;while(j<24&&name[pos])row[j++]=name[pos++];row[j]=0;hud_text_color(3,6+line,row,item_name_color(&it,0));}}
      hud_text(3,10,"TO MAKE ROOM FOR REWARD");hud_text(3,12,"DELETION IS PERMANENT");
-     hud_text(6,14,confirm_yes?"- YES       NO":"YES       - NO");hud_text(3,16,"A CONFIRM  B CANCEL");return;
+     hud_text(6,14,confirm_yes?"- YES       NO":"YES       - NO");hud_text(4,16,"A CONFIRM  B CANCEL");return;
     }
     if(menu_mode==14){hud_title(5,4,"REWARD IS WAITING");hud_text(3,8,"CLEAR ITEMS ON THE GROUND");hud_text(3,10,"YOUR REWARD IS KEPT");hud_text(3,14,"A/B BACK");return;}
     if(menu_mode==12){

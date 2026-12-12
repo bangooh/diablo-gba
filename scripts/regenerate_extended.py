@@ -127,6 +127,7 @@ run('spell-native-inputs',game/'tools/extract_spell_sources.py',mpq)
 tool('pack_spell_geometry_stage74')
 tool('pack_spellbook_palette')
 tool('restore_l2_arches',mpq);tool('pack_fixed_wall_art');tool('pack_prop_atlas')
+tool('check_door_bounds')
 tool('make_prop_dirty');tool('pack_floor_masks');tool('pack_light_spans');tool('pack_outer_mask')
 tool('pack_town_states','--mpq',mpq)
 opening=game/'generated/front_opening_video.lz'

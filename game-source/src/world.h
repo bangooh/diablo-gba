@@ -19,7 +19,8 @@ unsigned game_world_doors(Game *g,uint32_t seed);
 unsigned game_world_doors_prepared(Game *g);
 /* Overlay immutable regenerated terrain with current archived door states. */
 void game_world_doors_overlay(const Game *g,uint16_t *tiles,uint8_t *depth);
-void game_world_door_overlay(const Game *g,unsigned index,uint16_t *tiles,uint8_t *depth);
+/* Return 2 or 3 for a normalized regional door transition, 0 otherwise. */
+unsigned game_world_door_overlay(const Game *g,unsigned index,uint16_t *tiles,uint8_t *depth);
 /* Prepare unpublished native room IDs while the full generation arena is borrowed. */
 void game_rooms_prepare_l1(const Game *g);
 void game_rooms_prepare_fixed(unsigned level);

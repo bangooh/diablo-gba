@@ -72,5 +72,5 @@ for test in ("test_object_order.py", "test_lightning_trail.py", "test_projectile
              "test_travel_prompt.py", "test_effect_positions.py", "test_monster_hazard_query.py",
              "test_monster_path.py", "test_actor_plan.py", "test_effect_atlas.py",
              "test_door_cache.py", "test_actor_tiles.py", "test_effect_limit.py",
-             "test_warrior_coverage.py"):
+             "test_warrior_coverage.py", "test_container_audio.py", "test_door_redraw.py"):
  subprocess.run([sys.executable,str(r/"tests"/test)],check=True)
