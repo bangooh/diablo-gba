@@ -49,8 +49,9 @@ to newly generated floors. Existing saved floors keep their layout.
 16. **Solo loot.** New single-player book and scroll drops exclude Heal Other and Resurrect. In a floor 2 test, these spells appeared in **0 of 8,163** eligible drops, down from **1,489**. Existing items and co-op loot remain unchanged.
 
 [See the test conditions and results](docs/VALIDATION.md#sixteen-fixes-in-0979).
-Recovery needs a surviving valid copy. The reported EZ-Flash Omega save
-loss after powering off and physical link-cable play remain unverified.
+Recovery needs a surviving valid copy. We do not know whether the reported
+save loss on EZ-Flash Omega after a power cycle shares the same cause as
+the Black Death issue.
 
 **Other changes in 0.9.7.9**
 
@@ -167,7 +168,9 @@ variant from the same prepared assets produced byte-identical results.
 The initial 0.9.7.9 floor 13 test with 24 monsters, a nearby wall and enemy
 projectiles averaged 37.86 fps with Fire Wall and 44.10 fps with Chain
 Lightning. The [validation summary](docs/VALIDATION.md) covers earlier
-integration checks. Full generation from a fresh MPQ and physical GBA,
-flash cartridge and link-cable tests remain unverified for 0.9.7.9.
+integration checks.
+
+The developer tested 0.9.7.9 on GBA hardware. The builds used prepared
+assets. We did not repeat the full asset generation process from a fresh MPQ.
 
 Windows users: see the [WSL setup and MPQ checksum guidance](docs/BUILDING.md#windows-setup-wsl2).

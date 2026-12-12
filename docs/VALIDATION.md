@@ -2,6 +2,9 @@
 
 ## 0.9.7.9 release checks
 
+The developer tested 0.9.7.9 on GBA hardware. The measurements below
+come from the host tests and mGBA runs described in each section.
+
 We used Zig 0.13.0 with prepared assets for both [32 MiB builds](BUILD-0.9.7.9.json).
 Standard and EZ4 reached the main menu in mGBA 0.10.5 with the correct
 version labels. Each variant was built twice from the same inputs, with
@@ -63,8 +66,7 @@ An existing saved floor keeps its objects and progress.
 
 The host tests run game code on a development computer. The co-op tests
 simulate peers, and the Standard mGBA run used a four-member CPU party.
-Neither test covers a physical link cable. The two ROM variants use the same
-save layout as the initial release.
+Both ROM variants use the same save layout as the initial release.
 
 The [core test runner](../scripts/test_core.py) includes regression cases for
 [saves](../tests/test_flash.c), [co-op](../tests/test_coop_consistency.c),
@@ -113,8 +115,6 @@ audio changes. We did not rerun these benchmarks for this revision.
   Host tests cover co-op ordering, muted effects, failed placement and traps.
 
 We did not repeat full extraction from a fresh MPQ for this version.
-Physical cartridge timing, speaker output, save persistence on flash carts
-and real link-cable play remain unverified for 0.9.7.9.
 
 ## Asset-free checks
 

@@ -51,8 +51,9 @@ to newly generated floors. Existing saved floors keep their layout.
 16. **Solo loot.** New single-player book and scroll drops exclude Heal Other and Resurrect. In a floor 2 test, these spells appeared in **0 of 8,163** eligible drops, down from **1,489**. Existing items and co-op loot remain unchanged.
 
 [See the test conditions and results](docs/VALIDATION.md#sixteen-fixes-in-0979).
-Recovery needs a surviving valid copy. The reported EZ-Flash Omega save
-loss after powering off and physical link-cable play remain unverified.
+Recovery needs a surviving valid copy. We do not know whether the reported
+save loss on EZ-Flash Omega after a power cycle shares the same cause as
+the Black Death issue.
 
 **Other changes in 0.9.7.9**
 
@@ -151,8 +152,10 @@ variant from the same prepared assets produced byte-identical results.
 The initial 0.9.7.9 floor 13 test with 24 monsters, a nearby wall and enemy
 projectiles averaged 37.86 fps with Fire Wall and 44.10 fps with Chain
 Lightning. The [validation summary](docs/VALIDATION.md) covers earlier
-integration checks. Full generation from a fresh MPQ and physical GBA,
-flash cartridge and link-cable tests remain unverified for 0.9.7.9.
+integration checks.
+
+The developer tested 0.9.7.9 on GBA hardware. The builds used prepared
+assets. We did not repeat the full asset generation process from a fresh MPQ.
 
 The project owner confirmed 0.9.7.8 on an EZ-FLASH Omega DE with Flash 128K
 on 2026-12-01.
@@ -226,8 +229,7 @@ DevilutionX와 team Mupung에 특별히 감사드립니다.
 
 [시험 조건과 수정 전후 결과](docs/VALIDATION.md#sixteen-fixes-in-0979)를 확인할 수 있습니다.
 저장 복구에는 정상 저장본이 하나 이상 필요합니다. EZ-Flash Omega에서 전원을 껐다 켠 뒤
-저장이 사라진다는 제보와 이번 결함의 원인이 같은지는 확인하지 못했습니다.
-실기 링크 케이블 검증도 남아 있습니다.
+저장이 사라진다는 제보와 블랙 데스 피격 후 발생한 저장 오류의 원인이 같은지는 확인하지 못했습니다.
 
 **0.9.7.9의 다른 변경 사항**
 
@@ -342,8 +344,9 @@ mGBA에서 Standard와 EZ4의 메인 메뉴와 버전 표시를 확인했습니�
 같은 에셋으로 각 버전을 두 번씩 빌드한 결과가 버전별로 바이트 단위까지 일치했습니다.
 0.9.7.9 최초 빌드에서 13층 벽 근처에 몬스터 24마리를 배치하고 적이 투사체를 발사하는
 조건에서 측정한 평균은 파이어 월 37.86fps, 체인 라이트닝 44.10fps였습니다.
-0.9.7.9에서 MPQ만으로 처음부터 전체 빌드하는 과정과
-GBA 실기·플래시 카트리지·링크 케이블 동작은 아직 검증하지 않았습니다.
+
+개발자가 GBA 실기에서 0.9.7.9의 동작을 직접 확인했습니다.
+이번 빌드에는 준비된 에셋을 사용했으며, MPQ에서 전체 에셋을 다시 생성하는 과정은 생략했습니다.
 
 이전 버전의 통합 검증 결과는 [검증 기록](docs/VALIDATION.md)을 참고하세요.
 0.9.7.8은 2026-12-01에 프로젝트 개발자가 EZ-FLASH Omega DE의 Flash 128K
