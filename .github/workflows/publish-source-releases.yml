@@ -65,3 +65,21 @@ jobs:
           else
             gh release edit v0.9.7.9 --notes-file docs/RELEASE-0.9.7.9.md
           fi
+
+      - name: Advance the original 0.9.7.9 source archive to the tested revision
+        if: github.event_name == 'push' && github.event.before == '70d4f198036c616e6d4698a71ccd6fbc52727fa6'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # A notes edit alone leaves the automatic ZIP and tarball at the old tag.
+          ref="repos/$GH_REPO/git"
+          current=$(gh api "$ref/ref/tags/v0.9.7.9" --jq '.object.sha')
+          if [[ "$current" == "$RELEASE_SHA" ]]; then exit 0; fi
+          test "$current" = 8e54019ed069405ec74f80a3fb5992195b297072
+          test "$(gh api "repos/$GH_REPO/commits/$RELEASE_SHA" --jq '.parents[0].sha')" = 70d4f198036c616e6d4698a71ccd6fbc52727fa6
+          gh api --method PATCH "$ref/refs/tags/v0.9.7.9" -f sha="$RELEASE_SHA" -F force=false --silent
+          test "$(gh api "$ref/ref/tags/v0.9.7.9" --jq '.object.sha')" = "$RELEASE_SHA"
