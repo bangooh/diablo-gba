@@ -8,6 +8,10 @@ This is an unofficial fan project by Bangoo: a C-based GBA-specific engine
 developed with reference to Devilution and DevilutionX. It is not an official
 Blizzard or Nintendo product. Special thanks to DevilutionX and team Mupung.
 
+[![Watch the Diablo GBA video on YouTube](https://img.youtube.com/vi/I-gR6Kp92YA/hqdefault.jpg)](https://youtu.be/I-gR6Kp92YA)
+
+[Watch Diablo GBA gameplay on YouTube](https://youtu.be/I-gR6Kp92YA)
+
 The package includes game code, MPQ conversion tools and existing attributed
 3×5, 5×5 and 7×7 font inputs. Game artwork, audio, videos, MPQs, ROMs and saves
 are not included. The 7×7 font is stored in 8×8 cells. Existing font attribution
@@ -139,6 +143,10 @@ Public repository: https://github.com/bangooh/diablo-gba
 Bangoo의 비공식 팬 프로젝트입니다. Devilution과 DevilutionX를 참고한
 C 기반 GBA 전용 엔진이며 Blizzard 또는 Nintendo의 공식 제품이 아닙니다.
 DevilutionX와 team Mupung에 특별히 감사드립니다.
+
+[![디아블로 GBA 플레이 영상 썸네일](https://img.youtube.com/vi/I-gR6Kp92YA/hqdefault.jpg)](https://youtu.be/I-gR6Kp92YA)
+
+[YouTube에서 디아블로 GBA 플레이 영상 보기](https://youtu.be/I-gR6Kp92YA)
 
 게임 코드, MPQ 변환 도구, 출처가 표시된 기존 3×5·5×5·7×7 폰트 입력을
 포함합니다. 게임 이미지·음원·영상·MPQ·ROM·세이브는 포함하지 않습니다.
