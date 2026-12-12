@@ -8,6 +8,8 @@ THUMB_FN static UI_FN unsigned crowd_image_clear_pixels(unsigned slot,int wx,int
   * pixels, not the previous frame/corpse still resident in VRAM. */
  if(DEATH_SPRITES&&(DEATH_SPRITE_STATE->pending&(1u<<slot)))source=(const uint32_t*)actor_stage_buffer(slot);
  for(unsigned tile=0;tile<64;tile++){
+  /* Occupancy follows the staged image as well as resident VRAM. */
+  if(!(actor_vram_tiles[slot][tile>>5]&(1u<<(tile&31))))continue;
   uint32_t words[8],any=0;for(unsigned row=0;row<8;row++){words[row]=source[tile*8+row];any|=words[row];}
   if(!any)continue;
   unsigned hidden=0;

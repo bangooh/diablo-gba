@@ -401,6 +401,13 @@ int game_finale_talk(Game *g);
 int game_finale_protected(unsigned kind);
 int game_monster_cast(Game *g,unsigned enemy,unsigned spell);
 
+/* Read-only HUD/action contract: travel requires the same visible prompt. */
+enum { TRAVEL_NONE,TRAVEL_PORTAL,TRAVEL_SHORTCUT,TRAVEL_DUNGEON,TRAVEL_QUEST,
+       TRAVEL_UP,TRAVEL_DOWN,TRAVEL_LOCKED,TRAVEL_UNAVAILABLE };
+int game_info_target(const Game *g);
+int game_action_target(const Game *g);
+int game_travel_prompt(const Game *g);
+int game_quest_entry_target(const Game *g);
 int game_quest_entry(Game *g);
 void game_king_change(Game *g,uint16_t *tiles,uint8_t *depth);
 int game_king_use(Game *g,unsigned index);

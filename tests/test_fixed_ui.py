@@ -9,9 +9,15 @@ with tempfile.TemporaryDirectory() as td:
 #include <assert.h>
 struct {unsigned area;} game;
 static uint16_t base_palette[512],hw[512];
-#define R16(a) hw[((a)-0x05000000)/2]
+static unsigned watching;
+static uint16_t *palette_address(unsigned address);
+#define R16(a) (*palette_address(a))
 #include "brightness.h"
 #include "fixed_ui.h"
+static uint16_t *palette_address(unsigned address){
+ if(watching)for(unsigned j=0;j<8;j++)assert(hw[fixed_ui_slots[!!game.area][j]]==brightness_ui_color(fixed_ui_rgb[j]));
+ return &hw[(address-0x05000000)/2];
+}
 int main(void){for(unsigned area=0;area<2;area++){
  game.area=area;
  for(unsigned i=0;i<256;i++)base_palette[i]=i;
@@ -19,6 +25,7 @@ int main(void){for(unsigned area=0;area<2;area++){
  for(unsigned level=1;level<=5;level++){
   for(unsigned i=0;i<256;i++)hw[i]=brightness_color(base_palette[i],level);
   fixed_ui_palette();
+  watching=1;fixed_ui_canvas_palette();palette_address(0x05000000);watching=0;
   for(unsigned j=0;j<8;j++)assert(hw[fixed_ui_index(j)]==brightness_ui_color(fixed_ui_rgb[j]));
  }
  for(unsigned start=0;start<256;start+=64){uint8_t pixels[64];for(unsigned i=0;i<64;i++)pixels[i]=start+i;fixed_ui_terrain(pixels);for(unsigned i=0;i<64;i++){assert(base_palette[start+i]==base_palette[pixels[i]]);assert(fixed_ui_remap[area][pixels[i]]==pixels[i]);putchar(pixels[i]);}}

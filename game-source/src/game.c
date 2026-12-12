@@ -245,6 +245,11 @@ __attribute__((section(".text.ui"))) void game_step(Game *g,unsigned held,unsign
     if(!coop_active&&!g->area&&dungeon_level==16&&quest_progress.state[5]==3){g->ticks++;game_finale_step(g);return;}
 #endif
     if(g->hp<=0) return;
+#ifdef GRAPHICS_ASSETS
+    /* Capture before notices/cooldowns expire: this press belongs to the
+     * action shown on the preceding frame, not a trigger revealed this tick. */
+    int travel_prompt=(pressed&KEY_A)?game_travel_prompt(g):TRAVEL_NONE;
+#endif
     #ifdef GRAPHICS_ASSETS
     if(!coop_active)g->ticks++;
     #else
@@ -274,7 +279,7 @@ __attribute__((section(".text.ui"))) void game_step(Game *g,unsigned held,unsign
     if((pressed&KEY_B) && g->potions && g->hp<100){g->potions--;g->hp+=40;if(g->hp>100)g->hp=100;}
 #endif
 #ifdef GRAPHICS_ASSETS
-    if((pressed&KEY_A)&&game_try_travel(g))return;
+    if((pressed&KEY_A)&&travel_prompt==game_travel_prompt(g)&&game_try_travel(g))return;
     if(g->area){
         game_controller_step(g,held&~KEY_A,pressed&~KEY_A);
         int item=game_item_target(g);g->target=game_spell_portal_target(g)>=0?TARGET_PORTAL:item>=0?TARGET_ITEM:-1;

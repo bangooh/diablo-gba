@@ -22,4 +22,4 @@ static __attribute__((section(".text.ui"),noinline)) void fixed_ui_font(uint8_t 
  for(unsigned i=0;i<count;i++)pixels[i]=lut[pixels[i]];
 }
 
-static __attribute__((section(".text.ui"),noinline)) void fixed_ui_canvas_palette(void){for(unsigned i=0;i<256;i++)R16(0x05000000+i*2)=brightness_ui_color(base_palette[i]);fixed_ui_palette();}
+static __attribute__((section(".text.ui"),noinline)) void fixed_ui_canvas_palette(void){const uint8_t *remap=fixed_ui_remap[!!game.area];for(unsigned i=0;i<256;i++)if(remap[i]==i)R16(0x05000000+i*2)=brightness_ui_color(base_palette[i]);fixed_ui_palette();}

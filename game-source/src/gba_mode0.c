@@ -192,6 +192,10 @@ _Static_assert(TOWN_MAP_NPC_OAM+NPC_COUNT<=TOWN_ACTOR_OAM,"town minimap markers 
 static uint16_t oam[128*4] __attribute__((aligned(4)));
 static Obj objects[84];
 static int object_count,cam_x,cam_y;
+/* Stable descending depth order. Shift one-byte indices rather than whole
+ * objects when projectile-heavy frames fill the OAM plan. Equal depths keep
+ * submission order, including corpses, spells and multi-part effects. */
+
 static unsigned quest_tile_ready;
 static int last_frame[13];
 static const uint8_t *last_asset[13];
@@ -244,6 +248,8 @@ static inline unsigned map_corner(void){return map_layout==OPTIONS_MAP_RIGHT;}
  * functions whose Thumb build does not push large helpers into IWRAM
  * (Clang does not inline across ARM/Thumb). */
 #define THUMB_FN __attribute__((target("thumb")))
+
+
 #include "../generated/town_shortcuts.inc"
 #include "../generated/town_well.inc"
 #ifndef LIGHT_HARDWARE
@@ -1700,6 +1706,19 @@ static UI_FN void invalidate_prop(int i){
  if(game_prop_is_door(p->kind)){x-=16;y-=24;width=96;height=88;}
  for(int slot=0;slot<WORLD_TILES;slot++)if(ring_x[slot]*8<x+width&&ring_x[slot]*8+8>x&&ring_y[slot]*8<y+height&&ring_y[slot]*8+8>y){terrain_invalidate(slot);ring_y[slot]=RING_INVALID;}
 }
+/* Selection changes color only; invalidate occupied atlas tiles. */
+static UI_FN void invalidate_prop_highlight(int i){
+ if(i<0||i>=MAX_PROPS)return;
+ const Prop *p=&game.props[i];
+ int x=DUNGEON_ORIGIN+((int)p->x-p->y)*16-32,y=72+(p->x+p->y)*8-64;
+ if(p->kind==PROP_BURNING_CROSS){x+=8;y-=8;}
+ unsigned frame=game_prop_frame(&game,(unsigned)i);
+ for(unsigned tile=0;tile<64;tile++)if(prop_tile(frame,tile)){
+  int tx=render_tile(x)+(int)(tile&7),ty=render_tile(y)+(int)(tile>>3);
+  unsigned slot=render_slot(tx,ty);
+  if(ring_x[slot]==tx&&ring_y[slot]==ty)terrain_invalidate(slot);
+ }
+}
 #include "prop_dirty.inc"
 /* The Cleaver changes presentation only. Broken or unusable equipment does
  * not transform a hero; equipment resolution supplies sentinel27. */
@@ -2066,7 +2085,7 @@ static void draw(unsigned frame){
         light_moved=1;for(unsigned i=0;i<WORLD_TILES;i++){light_tiles[i]|=8;terrain_dirty(i);}
     }
     if(game.area)stream_town();else {
-        int selected=game_prop_target(&game);if(selected!=highlighted_prop){invalidate_prop(highlighted_prop);invalidate_prop(selected);highlighted_prop=selected;}
+        int selected=game_prop_target(&game);if(selected!=highlighted_prop){invalidate_prop_highlight(highlighted_prop);invalidate_prop_highlight(selected);highlighted_prop=selected;}
         prop_frames_prepare();
         floor_prepare();stream_dungeon();
     }
@@ -2131,9 +2150,7 @@ static void draw(unsigned frame){
     death_sprite_draw();draw_spell_effects(frame);
     /* Old saves keep their original collision map and a small exit marker. */
     if(!game.area && !game.map[3][0])add_obj(248-cam_x,88-cam_y,90,880,3,0,1);
-    for(int i=1;i<object_count;i++){
-        Obj v=objects[i];int j=i;while(j>0&&objects[j-1].depth<v.depth){objects[j]=objects[j-1];j--;}objects[j]=v;
-    }
+    for(int i=1;i<object_count;i++){Obj v=objects[i];int j=i;while(j>0&&objects[j-1].depth<v.depth){objects[j]=objects[j-1];j--;}objects[j]=v;}
     for(int i=0;i<128;i++)oam[i*4]=0x0200;
     gameplay_hud();
     for(int i=0;i<object_count;i++){

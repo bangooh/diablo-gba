@@ -185,7 +185,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) void info_world(void){
     int player=game_spell_player_target(&game);
     if(player>=0){info_player((unsigned)player);info_render();return;}
     /* Current targeting wins over the lingering ground-drop notice. */
-    int target=game.attack_wait&&!SPELL_CASTING(game.swing_target)?game.swing_target:game.target;
+    int target=game_info_target(&game);
     if(!game.area&&target>=0&&target<MAX_ENEMIES&&game.enemies[target].alive){info_monster(game.enemies[target].kind);info_render();return;}
     if(!game.area&&target<=-2&&target>=-65&&game.props[-target-2].kind){info_prop((unsigned)(-target-2));info_render();return;}
     if(target==TARGET_ITEM){int item=game_item_target(&game);if(item>=0){Item it=item_from_drop(&game.drops[item]);info_item(&it,0);info_render();return;}}
@@ -200,8 +200,9 @@ static UI_FN __attribute__((target("thumb"),minsize)) void info_world(void){
         const char *notice=game_environment_notice(game.pickup_notice);
         if(notice){info_add(notice);info_render();return;}
     }
+    int prompt=game_travel_prompt(&game);
     int portal_owner=game_spell_portal_target(&game);
-    if(portal_owner>=0){
+    if(prompt==TRAVEL_PORTAL){
         info_add("TOWN PORTAL");
         if(game.area){unsigned level=(unsigned)game_spell_portal_destination(portal_owner);
             const char *name=level==REGION_WATER?"TO WATER SUPPLY":level==REGION_KING?"TO KING LAIR":level==REGION_BONE?"TO BONE LAIR":level==REGION_VILE?"TO VILE LAIR":0;
@@ -210,23 +211,20 @@ static UI_FN __attribute__((target("thumb"),minsize)) void info_world(void){
         info_add("A: ENTER");info_render();return;
     }
     int shortcut=game_shortcut_target(&game);
-    if(shortcut){info_add(game.area?(shortcut==5?"DOWN TO CATACOMBS":shortcut==9?"DOWN TO CAVES":"DOWN TO HELL"):"UP TO TOWN");info_add("A: ENTER");info_render();return;}
+    if(prompt==TRAVEL_SHORTCUT){info_add(game.area?(shortcut==5?"DOWN TO CATACOMBS":shortcut==9?"DOWN TO CAVES":"DOWN TO HELL"):"UP TO TOWN");info_add("A: ENTER");info_render();return;}
 
-    /* Trigger text takes precedence in retail DrawInfoBox. */
+    if(prompt==TRAVEL_QUEST){int prop=game_quest_entry_target(&game);if(prop>=0)info_prop((unsigned)prop);info_render();return;}
     if(game.area){
-        if(highlighted_drop>=0&&highlighted_drop<MAX_DROPS&&game.drops[highlighted_drop].active){Item it=item_from_drop(&game.drops[highlighted_drop]);info_item(&it,0);}
-        else if(game.x>=23&&game.x<=27&&game.y>=27&&game.y<=31){info_add("DOWN TO DUNGEON");info_add("A: ENTER");}
+        if(prompt==TRAVEL_DUNGEON){info_add("DOWN TO DUNGEON");info_add("A: ENTER");}
         else{int npc=nearby_npc();if(npc>=0)info_add(npc_names[npc]);}
     }else{
-        int exit=0;
-        for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){int x=game.x+dx,y=game.y+dy;if(x>=0&&y>=0&&x<80&&y<80&&game.map[y][x]==2)exit=1;}
-        if(exit){if(dungeon_level==1)info_add("UP TO TOWN");else info_value("UP TO LEVEL ",dungeon_level==REGION_BONE?6:dungeon_level==REGION_KING?3:dungeon_level==REGION_WATER?2:dungeon_level-1);info_add("A: ENTER");}
-        else if(game.down_x&&game.x>=game.down_x-2&&game.x<=game.down_x+2&&game.y>=game.down_y-2&&game.y<=game.down_y+2){if(dungeon_level==15&&quest_progress.state[15]!=3)info_add("DEFEAT LAZARUS FIRST");else if(dungeon_level<16){info_value("DOWN TO LEVEL ",dungeon_level+1);info_add("A: ENTER");}else info_add("LOWER FLOORS NOT READY");}
+        if(prompt==TRAVEL_UP){if(dungeon_level==1)info_add("UP TO TOWN");else info_value("UP TO LEVEL ",dungeon_level==REGION_BONE?6:dungeon_level==REGION_KING?3:dungeon_level==REGION_WATER?2:dungeon_level-1);info_add("A: ENTER");}
+        else if(prompt==TRAVEL_DOWN){info_value("DOWN TO LEVEL ",dungeon_level+1);info_add("A: ENTER");}
+        else if(prompt==TRAVEL_LOCKED)info_add("DEFEAT LAZARUS FIRST");
+        else if(prompt==TRAVEL_UNAVAILABLE)info_add("LOWER FLOORS NOT READY");
         else{
-            int target=game.attack_wait?game.swing_target:game.target;
             int prop=game_prop_target(&game),item=highlighted_drop;
-            if(target>=0&&target<MAX_ENEMIES&&game.enemies[target].alive)info_monster(game.enemies[target].kind);
-            else if(prop>=0)info_prop((unsigned)prop);
+            if(prop>=0)info_prop((unsigned)prop);
             else if(item>=0&&item<MAX_DROPS&&game.drops[item].active){const Drop *d=&game.drops[item];Item it=item_from_drop(d);info_item(&it,0);}
         }
     }

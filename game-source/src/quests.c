@@ -327,15 +327,28 @@ QUEST_FN void game_quest_picked(Game *g,const Drop *d){
  for(unsigned n=0;n<5;n++){Drop *p=n==4?&quest_progress.reward_mushroom:n==3?&quest_progress.reward_water:n==2?&quest_progress.reward_banner:n?&quest_progress.reward_anvil:&quest_progress.reward;if(p->active&&d->kind==p->kind&&d->seed==p->seed)*p=(Drop){0};}
 }
 
+QUEST_FN int game_quest_entry_target(const Game *g){
+ if(!game_campaign_layout()||g->area)return -1;
+ unsigned kind=0,range=0;
+ if(dungeon_level==2&&quest_progress.state[13]){kind=PROP_WATER_ENTRY;range=1;}
+ else if(dungeon_level==3&&quest_progress.state[12]){kind=PROP_KING_ENTRY;range=1;}
+ else if(dungeon_level==6&&quest_progress.stage[14])kind=PROP_BONE_ENTRY;
+ else if((dungeon_level==15&&quest_progress.stage[15]>=2)||(dungeon_level==REGION_VILE&&quest_progress.state[15]==3))kind=PROP_VILE_ENTRY;
+ if(!kind)return -1;
+ for(unsigned i=0;i<MAX_PROPS;i++)if(g->props[i].kind==kind){
+  int dx=g->x-g->props[i].x,dy=g->y-g->props[i].y;
+  if(dx>=-(int)range&&dx<=(int)range&&dy>=-(int)range&&dy<=(int)range)return (int)i;
+ }
+ return -1;
+}
 QUEST_FN int game_quest_entry(Game *g){
  if(!game_campaign_layout()||g->area)return 0;
  if(npc_talk(g))return 1;
- if(dungeon_level==6){for(unsigned i=0;i<MAX_PROPS;i++)if(g->props[i].kind==PROP_BONE_ENTRY&&g->x==g->props[i].x&&g->y==g->props[i].y)return game_late_use(g,i);}
- if(dungeon_level==15||dungeon_level==REGION_VILE){for(unsigned i=0;i<MAX_PROPS;i++)if(g->props[i].kind==PROP_VILE_ENTRY&&g->x==g->props[i].x&&g->y==g->props[i].y)return game_finale_use(g,i);return 0;}
- if(dungeon_level!=2&&dungeon_level!=3)return 0;
- unsigned kind=dungeon_level==2?PROP_WATER_ENTRY:PROP_KING_ENTRY;
- for(unsigned i=0;i<MAX_PROPS;i++)if(g->props[i].kind==kind){int dx=g->x-g->props[i].x,dy=g->y-g->props[i].y;if(dx>=-1&&dx<=1&&dy>=-1&&dy<=1){game_region_floor(g,kind==PROP_WATER_ENTRY?REGION_WATER:REGION_KING);return 1;}}
- return 0;
+ if(game_travel_prompt(g)!=TRAVEL_QUEST)return 0;
+ int i=game_quest_entry_target(g);if(i<0)return 0;
+ if(g->props[i].kind==PROP_BONE_ENTRY)return game_late_use(g,(unsigned)i);
+ if(g->props[i].kind==PROP_VILE_ENTRY)return game_finale_use(g,(unsigned)i);
+ game_region_floor(g,g->props[i].kind==PROP_WATER_ENTRY?REGION_WATER:REGION_KING);return 1;
 }
 
 #include "finale.inc"

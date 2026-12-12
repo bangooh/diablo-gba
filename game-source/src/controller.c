@@ -146,6 +146,7 @@ static int select_target(const Game *g,int manual,int retain){
     }
     return best;
 }
+int game_action_target(const Game *g){return select_target(g,0,1);}
 /* Screen-clockwise eight directions in the isometric collision grid. */
 static const int8_t step_x[8]={1,0,-1,-1,-1,0,1,1};
 static const int8_t step_y[8]={1,1,1,0,-1,-1,-1,0};
