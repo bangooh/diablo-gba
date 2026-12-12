@@ -1,5 +1,6 @@
 """Build Standard or EZ4 from an already generated private MPQ project."""
 import argparse
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -27,9 +28,23 @@ for name in ('src', 'generated'):
 shutil.copy2(project / 'link.ld', staging / 'link.ld')
 shutil.copy2(ROOT / 'variants' / ('flash-' + a.variant + '.c'), staging / 'src/flash.c')
 f = staging / 'src/frontend_ui.inc'
-s = f.read_text().replace('V 0.9.7.8 EZ4"', 'V 0.9.7.8"')
-if a.variant == 'ez4':
-    s = s.replace('V 0.9.7.8"', 'V 0.9.7.8 EZ4"')
+# Keep the generated project's version and change only the cartridge label.
+label = r'\1 EZ4"' if a.variant == 'ez4' else r'\1"'
+s, count = re.subn(r'("V [0-9]+(?:\.[0-9]+)+)(?: EZ4)?"', label, f.read_text())
+if count != 1:
+    p.error('Expected exactly one frontend version label')
 f.write_text(s)
+
+# EZ4 bank switching must execute in IWRAM. Move only the small indexed
+# lookup wrapper to ROM in this staging copy, keeping lz_decode in IWRAM.
+header = staging / 'src/lz.h'
+declaration = 'unsigned lz_block('
+rom_attribute = '__attribute__((section(".text.ui"))) '
+text = header.read_text().replace(rom_attribute + declaration, declaration)
+if text.count(declaration) != 1:
+    p.error('Expected one indexed LZ lookup declaration')
+if a.variant == 'ez4':
+    text = text.replace(declaration, rom_attribute + declaration)
+header.write_text(text)
 subprocess.run([sys.executable, str(ROOT / 'game-source/build.py'), '--zig', str(a.zig.resolve()),
                 '--source-root', str(staging), '--output', str(output)], check=True)

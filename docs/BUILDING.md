@@ -14,8 +14,9 @@ python scripts/regenerate_complete.py --mpq /private/DIABDAT.MPQ \
 
 Run from the repository root. The output directory must be new and outside this
 source tree. It will contain extracted game assets and must remain private.
-The tested Diablo 1.0 MPQ is 517501242 bytes; the GOG MPQ has not been tested
-with this generation pipeline. The process can take tens of minutes.
+Earlier releases tested the two archives listed under MPQ checksums below.
+The process can take tens of minutes. For 0.9.7.9, see the separate sprite
+repair step and validation limits below.
 
 The Standard ROM and ELF are produced under `rom/`. `complete-generation-report.json`
 records the input MPQ and generated-file hashes; stage logs are retained separately.
@@ -30,6 +31,30 @@ If an already completed stage changed, use a new output directory. Later stages
 can overwrite earlier outputs, so bypassing that guard is unsafe. Immutable
 checkpoints preserve original background, audio, floor and monster inputs.
 
+## Preparing 0.9.7.9 assets
+
+Start with a fresh output directory. The foundation stage now packs the
+sarcophagus, barrel and chest sounds. The extended stage checks the bounds
+of the door and wall art after building the prop atlas. An untouched
+0.9.7.8 generated directory lacks the new audio header and streams.
+
+The tested [0.9.7.9 builds](BUILD-0.9.7.9.json) used prepared graphics with
+the additional [hero and NPC repair](performance/opaque-zero-audit-0979.md).
+The automatic MPQ pipeline does not run this separate pass. To apply it
+once to a completed Standard build, keep the generated project and its
+matching object files together. Use a new destination for each command.
+
+```sh
+python3 game-source/tools/restore_actor_coverage.py \
+  --root /private/new-diablo-build/game-source --mpq /private/DIABDAT.MPQ \
+  --baseline-build /private/new-diablo-build/rom --output /private/repaired
+python3 game-source/build.py --source-root /private/repaired \
+  --zig /path/to/zig --output /private/repaired-rom
+```
+
+The hashes in the earlier repair report apply to the R3 build only.
+The [validation summary](VALIDATION.md) lists checks repeated for 0.9.7.9.
+
 ## Build another variant
 
 For freshly generated assets, build the EZ4 variant in a separate private copy:
@@ -40,7 +65,10 @@ python scripts/build_generated_variant.py --project /private/new-diablo-build/ga
 ```
 
 This installs `variants/flash-ez4.c` and the EZ4 frontend label without changing
-the Standard source. It also accepts `--variant standard`.
+the Standard source. It also accepts `--variant standard`. To use the
+repaired graphics, pass `--project /private/repaired`. The EZ4 staging step
+places the indexed LZ lookup wrapper in ROM to leave room for bank switching
+in internal RAM. The decompression loop stays in internal RAM.
 
 ## Asset-free checks
 
@@ -75,7 +103,7 @@ validated end to end. Native macOS generation is also not supported by this entr
 
 The entry point now checks dependencies and prints input size, MD5 and SHA-256
 before extracting assets. The final generation report also records both hashes.
-These DIABDAT.MPQ files completed the whole Linux x86-64 pipeline:
+These DIABDAT.MPQ files completed the Linux x86-64 pipeline in earlier tests:
 
 | Source | Size | MD5 | SHA-256 |
 | --- | ---: | --- | --- |
@@ -86,7 +114,7 @@ The two archives differ only in `gendata\logo.smk`: GOG re-encoded the
 same Blizzard logo movie. The pipeline accepts both encodings and keeps only
 the first 11 seconds of its audio, so both archives build a byte-identical ROM.
 
-These are tested inputs, not the only possible ones. They do not reproduce the
+Other archives may also work. They do not reproduce the
 0.9.7 release ROM byte for byte, because that release used private ending
 stills and wall/prop art. If your hashes match, problems more likely come from the
 environment (tools, Zig, platform) than from the archive. To stop early on a

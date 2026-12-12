@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/publish-source-releases.yml'
-      - 'docs/RELEASE-0.9.7.8.md'
+      - 'docs/RELEASE-0.9.7.9.md'
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -23,6 +24,7 @@ jobs:
           python-version: '3.12'
       - run: python scripts/check_public_tree.py --tracked
       - run: python scripts/test_core.py
+      - run: python scripts/verify_reference_sources.py
       - name: Publish missing historical and current source releases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -54,11 +56,12 @@ jobs:
           fi
           if ! gh release view v0.9.7.7 >/dev/null 2>&1; then
             gh release create v0.9.7.7 --target 14946bb625e87de53ea3d177ae7cc1b7f5e3d9bf --title 'Diablo GBA 0.9.7.7' --notes-file docs/RELEASE-0.9.7.7.md --latest=false
-          else
-            gh release edit v0.9.7.7 --notes-file docs/RELEASE-0.9.7.7.md
           fi
           if ! gh release view v0.9.7.8 >/dev/null 2>&1; then
-            gh release create v0.9.7.8 --target "$RELEASE_SHA" --title 'Diablo GBA 0.9.7.8' --notes-file docs/RELEASE-0.9.7.8.md --latest
+            gh release create v0.9.7.8 --target 212403d6b5f4faf81e844858955ae68d339ef836 --title 'Diablo GBA 0.9.7.8' --notes-file docs/RELEASE-0.9.7.8.md --latest=false
+          fi
+          if ! gh release view v0.9.7.9 >/dev/null 2>&1; then
+            gh release create v0.9.7.9 --target "$RELEASE_SHA" --title 'Diablo GBA 0.9.7.9' --notes-file docs/RELEASE-0.9.7.9.md --latest
           else
-            gh release edit v0.9.7.8 --notes-file docs/RELEASE-0.9.7.8.md
+            gh release edit v0.9.7.9 --notes-file docs/RELEASE-0.9.7.9.md
           fi

@@ -1,4 +1,4 @@
-# Diablo GBA 0.9.7.8 source distribution — English / Korean
+# Diablo GBA 0.9.7.9 source distribution — English / Korean
 
 ## English
 
@@ -14,6 +14,22 @@ are not included. The 7×7 font is stored in 8×8 cells. Existing font attributi
 notices are preserved.
 
 ### Version history
+
+#### 0.9.7.9
+
+At dungeon stairs, **A** takes you down only when `DOWN TO LEVEL` appears.
+Doors open and close with less delay, and crowded fights with spells and
+projectiles run more smoothly. Chests, sarcophagi and ordinary barrels now
+play their own sounds even when empty.
+
+The character screen keeps its UI colors stable during stat selection.
+Long descriptions and reward menus no longer cover the health and mana globes.
+
+The tested Standard and EZ4 builds restore missing black pixels on all three heroes
+and eight town NPCs while keeping the 15-color hero palettes.
+The [sprite repair](docs/performance/opaque-zero-audit-0979.md) runs
+separately from MPQ generation. See the [release notes](docs/RELEASE-0.9.7.9.md)
+and [build record](docs/BUILD-0.9.7.9.json).
 
 #### 0.9.7.8
 
@@ -88,15 +104,15 @@ an input to this pipeline.
 
 ### Validation scope
 
-Previous integration checks covered complete generation from a Diablo 1.0 MPQ,
-Standard and EZ4 ROM builds, and Standard-ROM checks in mGBA: creating a fresh
-hero, entering town and floor 1, saving 128KB, loading in a fresh run, and loading
-floors 5 and 16.
+Standard and EZ4 reached the main menu in mGBA. Two full builds from
+the same prepared assets produced identical Standard ROMs. In mGBA, the floor 13 test with 24 monsters, a nearby wall and enemy
+projectiles averaged 37.86 fps with Fire Wall and 44.10 fps with Chain
+Lightning. The [validation summary](docs/VALIDATION.md) covers earlier
+integration checks. Full generation from a fresh MPQ and physical GBA,
+flash cartridge and link-cable tests remain unverified for 0.9.7.9.
 
-For 0.9.7.8, the user confirmed hardware validation on EZ-FLASH Omega DE
-with Flash 128K on 2026-12-01. An independent unattended clean build, GOG MPQ
-generation, and EZ4/link-cable tests are not covered by that confirmation. These integration tests were not
-rerun during repository cleanup.
+The project owner confirmed 0.9.7.8 on an EZ-FLASH Omega DE with Flash 128K
+on 2026-12-01.
 
 Asset-free checks:
 
@@ -129,6 +145,22 @@ DevilutionX와 team Mupung에 특별히 감사드립니다.
 7×7 폰트는 8×8 셀에 저장됩니다. 폰트의 기존 출처 고지는 유지합니다.
 
 ### 버전별 변경 내용
+
+#### 0.9.7.9
+
+계단 근처에서 `DOWN TO LEVEL` 안내가 보일 때만 **A**를 눌러 아래층으로
+내려갈 수 있습니다. 문을 열고 닫을 때의 지연을 줄이고 마법과 투사체가
+많은 밀집 전투의 성능을 개선했습니다. 상자·석관·일반 통이 비어 있어도
+열거나 부술 때 각각의 효과음이 납니다.
+
+캐릭터 화면에서 능력치를 선택할 때 UI 색상이 바뀌지 않도록 했습니다.
+긴 설명이나 보상 메뉴가 체력·마나 수정구를 가리던 문제도 고쳤습니다.
+
+검증한 Standard와 EZ4 빌드에서는 캐릭터의 15색 팔레트를 유지하면서 세 직업과
+마을 NPC 8명의 누락된 검정 픽셀을 복원했습니다.
+[캐릭터 그래픽 복원](docs/performance/opaque-zero-audit-0979.md)은 MPQ 변환과
+별도로 진행합니다. 자세한 내용은 [변경 기록](docs/RELEASE-0.9.7.9.md)과
+[빌드 기록](docs/BUILD-0.9.7.9.json)을 참고하세요.
 
 #### 0.9.7.8
 
@@ -220,13 +252,16 @@ python scripts/regenerate_complete.py --mpq /private/DIABDAT.MPQ --output /priva
 
 ### 검증 범위
 
-이전 통합 검증에서 Diablo 1.0 MPQ 전체 생성과 일반용·EZ4 ROM 빌드,
-일반용 mGBA 새 캐릭터 생성·마을·1층 진입·128KB 저장·새 실행 불러오기,
-5층·16층 로드를 확인했습니다.
+mGBA에서 Standard와 EZ4의 메인 메뉴와 버전 표시를 확인했습니다.
+같은 에셋으로 두 차례 전체 빌드한 Standard ROM이 바이트 단위로 일치했습니다.
+mGBA에서 13층 벽 근처에 몬스터 24마리를 배치하고 적이 투사체를 발사하는
+조건에서 측정한 평균은 파이어 월 37.86fps, 체인 라이트닝 44.10fps였습니다.
+0.9.7.9에서 MPQ만으로 처음부터 전체 빌드하는 과정과
+GBA 실기·플래시 카트리지·링크 케이블 동작은 아직 검증하지 않았습니다.
 
-0.9.7.8은 사용자가 EZ-FLASH Omega DE / Flash 128K에서 실기 검증 완료를
-확인했습니다(2026-12-01). 이 확인에 독립 환경 무인 클린 빌드, GOG MPQ,
-EZ4 카트리지·링크 케이블 검증은 포함하지 않습니다. 이번 저장소 정리에서 통합 검증을 다시 실행하지는 않았습니다.
+이전 버전의 통합 검증 결과는 [검증 기록](docs/VALIDATION.md)을 참고하세요.
+0.9.7.8은 2026-12-01에 프로젝트 개발자가 EZ-FLASH Omega DE의 Flash 128K
+설정으로 실기 동작을 확인했습니다.
 
 자산 없는 검사는 다음과 같습니다.
 

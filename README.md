@@ -1,4 +1,4 @@
-# Diablo GBA — source distribution (0.9.7.8)
+# Diablo GBA — source distribution (0.9.7.9)
 
 ## Introduction
 
@@ -12,6 +12,22 @@ Game artwork, sound, music, videos, ROMs and save fixtures are not included.
 Repository: https://github.com/bangooh/diablo-gba
 
 ## Version history
+
+### 0.9.7.9
+
+At dungeon stairs, **A** takes you down only when `DOWN TO LEVEL` appears.
+Doors open and close with less delay, and crowded fights with spells and
+projectiles run more smoothly. Chests, sarcophagi and ordinary barrels now
+play their own sounds even when empty.
+
+The character screen keeps its UI colors stable during stat selection.
+Long descriptions and reward menus no longer cover the health and mana globes.
+
+The tested Standard and EZ4 builds restore missing black pixels on all three heroes
+and eight town NPCs while keeping the 15-color hero palettes.
+The [sprite repair](docs/performance/opaque-zero-audit-0979.md) runs
+separately from MPQ generation. See the [release notes](docs/RELEASE-0.9.7.9.md)
+and [build record](docs/BUILD-0.9.7.9.json).
 
 ### 0.9.7.8
 
@@ -110,9 +126,11 @@ The checks are not legal clearance or proof of independent authorship for every 
 
 ## Verified scope
 
-Previous integration checks covered a complete Diablo 1.0 MPQ build and
-mGBA fresh-hero, dungeon, save and reload checks. This is not a claim of an
-independent unattended clean build. GOG MPQ generation and physical GBA/EZ4/link
-checks remain unverified. See [validation summary](docs/VALIDATION.md).
+Standard and EZ4 reached the main menu in mGBA. Two full builds from
+the same prepared assets produced identical Standard ROMs. In mGBA, the floor 13 test with 24 monsters, a nearby wall and enemy
+projectiles averaged 37.86 fps with Fire Wall and 44.10 fps with Chain
+Lightning. The [validation summary](docs/VALIDATION.md) covers earlier
+integration checks. Full generation from a fresh MPQ and physical GBA,
+flash cartridge and link-cable tests remain unverified for 0.9.7.9.
 
 Windows users: see the [WSL setup and MPQ checksum guidance](docs/BUILDING.md#windows-setup-wsl2).

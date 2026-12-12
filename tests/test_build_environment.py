@@ -3,6 +3,7 @@ import contextlib
 import hashlib
 import io
 import json
+import runpy
 from pathlib import Path
 import sys
 import tempfile
@@ -60,6 +61,39 @@ class BuildEnvironmentTests(unittest.TestCase):
             self.assertEqual(report['steps'][0]['returncode'], 1)
             self.assertIn('compiler missing', stderr.getvalue())
             self.assertIn(str(output / 'logs/ui.log'), stderr.getvalue())
+
+    def test_variant_label_and_iwram_round_trip(self):
+        root = Path(__file__).resolve().parents[1]
+        script = root / 'scripts/build_generated_variant.py'
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            project = base / 'original'
+            (project / 'src').mkdir(parents=True)
+            (project / 'generated').mkdir()
+            (project / 'generated/packed_assets.h').touch()
+            (project / 'link.ld').touch()
+            header = (root / 'game-source/src/lz.h').read_text()
+            ui = (root / 'game-source/src/frontend_ui.inc').read_text()
+            (project / 'src/lz.h').write_text(header)
+            (project / 'src/frontend_ui.inc').write_text(ui)
+            for variant in ('ez4', 'standard'):
+                output = base / variant
+                args = [str(script), '--project', str(project), '--variant', variant,
+                        '--zig', 'zig', '--output', str(output)]
+                with patch.object(sys, 'argv', args), patch('subprocess.run') as build:
+                    runpy.run_path(str(script), run_name='__main__')
+                    build.assert_called_once()
+                project = output / 'variant-source'
+                staged = project / 'src'
+                expected = (root / 'variants' / ('flash-' + variant + '.c')).read_bytes()
+                self.assertEqual((staged / 'flash.c').read_bytes(), expected)
+                if variant == 'ez4':
+                    self.assertIn(' EZ4"', (staged / 'frontend_ui.inc').read_text())
+                    self.assertIn('section(".text.ui"))) unsigned lz_block(', (staged / 'lz.h').read_text())
+                else:
+                    self.assertEqual((staged / 'frontend_ui.inc').read_text(), ui)
+                    self.assertEqual((staged / 'lz.h').read_text(), header)
+
 
     def test_failed_foundation_cannot_resume(self):
         with tempfile.TemporaryDirectory() as directory:
