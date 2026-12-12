@@ -1,5 +1,6 @@
 /* Gharbad and Zhar use the original leave-sight / return conversation gates. */
-static QUEST_FN unsigned npc_quest(unsigned kind){return kind==MONSTER_GHARBAD?2:kind==MONSTER_ZHAR?3:16;}
+/* Avoid switching instruction sets per actor in the Thumb quest scan. */
+static inline __attribute__((always_inline)) unsigned npc_quest(unsigned kind){return kind==MONSTER_GHARBAD?2:kind==MONSTER_ZHAR?3:16;}
 static QUEST_FN int npc_hostile(unsigned q){return quest_progress.state[q]==3||quest_progress.stage[q]>=(q==2?7u:3u);}
 /* Leave-sight is a shared world gate. One distant party member must not
  * advance the conversation while another still sees the quest monster.

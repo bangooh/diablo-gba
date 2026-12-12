@@ -39,6 +39,9 @@ static void add_obj(int x,int y,int depth,int tile,int pal,int shape,int size){r
 static void draw_spell_image(const EffectPlan *p,int wx,int wy,unsigned key){record(7,wx,wy,key,effect_plan_tile(p,key),0,0,0);}
 static unsigned persistent_image(unsigned index,unsigned spell,unsigned frame){queries[2]++;(void)spell;(void)frame;return views[index].key;}
 unsigned game_spell_effects_active(void){return effect_active;}
+/* The mock views may populate any slot. The real pool's upper bound is
+ * compared with a full scan in test_effect_limit.py. */
+unsigned game_spell_effect_view_limit(void){return effect_active?SPELL_EFFECT_VIEWS:0;}
 unsigned game_spell_effect_view_phase(unsigned i,unsigned phase,int *wx,int *wy){queries[0]++;*wx=views[i].x+(int)phase;*wy=views[i].y-(int)phase;return views[i].spell;}
 int game_spell_shielded(unsigned i){return shields[i];}
 int game_spell_portal_at(const Game *g,unsigned i,int *x,int *y){(void)g;*x=portal_xy[i][0];*y=portal_xy[i][1];return portals[i];}

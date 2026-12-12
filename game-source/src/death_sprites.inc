@@ -209,13 +209,6 @@ static UI_FN uint8_t *actor_stage_buffer(unsigned slot){
  if(slot<=7)return (uint8_t*)load_buffer+12288+(slot-5)*2048;
  return DEATH_SPRITE_STAGE+(slot-8)*2048;
 }
-/* Count occupied tiles without looping over each set bit. */
-THUMB_FN static UI_FN unsigned actor_tile_count(uint32_t bits){
- bits-=(bits>>1)&0x55555555u;
- bits=(bits&0x33333333u)+((bits>>2)&0x33333333u);
- bits=(bits+(bits>>4))&0x0f0f0f0fu;
- return (bits*0x01010101u)>>24;
-}
 THUMB_FN static UI_FN int death_sprite_stage_actor(unsigned slot,const void *pixels,const uint32_t changed[2]){
  if(!DEATH_SPRITES||game.area||slot>=13)return 0;
  DeathSprites *s=DEATH_SPRITE_STATE;

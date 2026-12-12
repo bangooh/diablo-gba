@@ -9,6 +9,10 @@ with tempfile.TemporaryDirectory() as td:
  exe=d/'hazards'
  subprocess.run([os.environ.get('CC','cc'),'-std=gnu11','-O2','-DGRAPHICS_ASSETS','-ffunction-sections','-fdata-sections','-I'+str(d/'src'),str(r/'tests/test_monster_hazards.c'),'-Wl,--gc-sections','-o',str(exe)],check=True)
  subprocess.run([str(exe)],check=True)
+ subprocess.run([os.environ.get('CC','cc'),'-std=gnu11','-O2','-DGRAPHICS_ASSETS',
+                 '-ffunction-sections','-fdata-sections','-fsanitize=undefined','-fno-sanitize-recover=all',
+                 '-I'+str(d/'src'),str(r/'tests/test_fireball_burst.c'),'-Wl,--gc-sections','-o',str(exe)],check=True)
+ subprocess.run([str(exe)],check=True)
  # Compile actual renderer-facing clock conversion, independent of art assets.
  text=(r/'game-source/src/monster_ai.c').read_text()
  fn=text[text.index('unsigned game_enemy_special('):text.index('unsigned game_fallen_retreat(')]

@@ -187,10 +187,16 @@ static HAZARD_ROM int hostile_line(const Game *g,int x,int y,int tx,int ty){
 static HAZARD_ROM void hostile_burst(Game *g,Arrow *a,int old_x,int old_y){
  if(a->fire==SPELL_FIREBALL){
   int x=(a->x+128)>>8,y=(a->y+128)>>8;
-  /* Retail checks the source-to-cell path, including a second center contact
-   * after a successful direct hit. No area checks occur on later visual ticks. */
-  static const int8_t dx[9]={0,0,0,1,1,1,-1,-1,-1},dy[9]={0,1,-1,0,-1,1,0,1,-1};
-  for(unsigned i=0;i<9;i++)if(hostile_line(g,a->start_x,a->start_y,x+dx[i],y+dy[i]))hostile_hit(g,a,x+dx[i],y+dy[i]);
+  /* Solo monster explosions can only affect the hero. Keep the same
+   * source-to-cell ray for that cell, including the second center contact.
+   * Traps may damage enemies. Multiplayer keeps its original capture order. */
+  if(!coop_active&&a->owner!=HOSTILE_TRAP_OWNER){
+   if(g->hp>0&&absolute(g->x-x)<=1&&absolute(g->y-y)<=1&&hostile_line(g,a->start_x,a->start_y,g->x,g->y))
+    hostile_hit(g,a,g->x,g->y);
+  }else{
+   static const int8_t dx[9]={0,0,0,1,1,1,-1,-1,-1},dy[9]={0,1,-1,0,-1,1,0,1,-1};
+   for(unsigned i=0;i<9;i++)if(hostile_line(g,a->start_x,a->start_y,x+dx[i],y+dy[i]))hostile_hit(g,a,x+dx[i],y+dy[i]);
+  }
  }else if(a->direction&HOSTILE_FARROW){
   /* MI_LArrow backs up one complete tick before the MagBlos phase. */
   a->x=old_x;a->y=old_y;a->fire=SPELL_FIREBOLT;

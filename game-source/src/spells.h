@@ -48,6 +48,7 @@ unsigned game_spell_bolt_world(unsigned index,unsigned phase,int *wx,int *wy);
 
 enum { SPELL_EFFECT_VIEWS=16+4*16+4 };
 unsigned game_spell_effects_active(void);
+unsigned game_spell_effect_view_limit(void);
 unsigned game_spell_firewall_stage(unsigned index);
 unsigned game_spell_effect_view_phase(unsigned index,unsigned phase,int *wx,int *wy);
 unsigned game_spell_effect_view(unsigned index,int *world_x,int *world_y);

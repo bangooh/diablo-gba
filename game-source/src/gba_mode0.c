@@ -196,7 +196,9 @@ static unsigned quest_tile_ready;
 static int last_frame[13];
 static const uint8_t *last_asset[13];
 static int last_dir[13];
-static int mask_x[13],mask_y[13],mask_complete[13],mask_cam_x[13],mask_cam_y[13];
+/* World and camera coordinates use the same signed range as CrowdMask. */
+static int16_t mask_x[13],mask_y[13],mask_cam_x[13],mask_cam_y[13];
+static uint8_t mask_complete[13];
 static uint16_t actor_unmasked_slots,actor_clear_slots;
 static uint16_t actor_hidden_slots;
 static uint32_t crowd_mask_epoch;
@@ -1273,22 +1275,25 @@ static __attribute__((noinline)) unsigned actor_mask_tile(uint32_t *words,int le
  if(left+8>cam_x+240){int end=cam_x+240-left;visible=end<=0?0:visible&(~0u>>(32-end*4));}
  for(unsigned y=0;y<8;y++){
   unsigned before=words[y],hide=0;int sy=top+(int)y;
-  if(before&&sy>=cam_y&&sy<cam_y+160){
+  if(!before)continue;
+  if(sy>=cam_y&&sy<cam_y+160){
    int ty=render_tile(sy);
    if(ty!=cached_ty){
     cached_ty=ty;int limit=foot-ty*8;if(limit<0)limit=0;
     sub=((limit&127)+1)*0x01010101u;high_half=limit>=128;
-    for(unsigned part=0;part<2;part++){
-     depth[part]=limit<255?actor_depth_source(tx+(int)part,ty,foot):0;
-    }
+    depth[0]=limit<255?actor_depth_source(tx,ty,foot):0;
+    if(shift)depth[1]=limit<255?actor_depth_source(tx+1,ty,foot):0;
    }
    unsigned row=(sy&7)*8;
    if(depth[0])hide=(PERF_COARSE_MASK&&!hero?~0u:actor_depth_row((const uint32_t*)(depth[0]+row),sub,high_half))>>shift;
    if(shift&&depth[1])hide|=(PERF_COARSE_MASK&&!hero?~0u:actor_depth_row((const uint32_t*)(depth[1]+row),sub,high_half))<<(32-shift);
    hide&=visible;
   }
-  unsigned after=before&~hide,removed=before^after;
-  if(removed){if(hero){removed|=removed>>1;removed|=removed>>2;*hidden+=((removed&0x11111111u)*0x11111111u)>>28;}else *hidden=1;}
+  /* Avoid a write to the staged row when the wall covers no pixels. */
+  unsigned removed=before&hide;
+  if(!removed){any|=before;continue;}
+  unsigned after=before&~hide;
+  if(hero){removed|=removed>>1;removed|=removed>>2;*hidden+=((removed&0x11111111u)*0x11111111u)>>28;}else *hidden=1;
   words[y]=after;any|=after;
  }
  return any;
@@ -1315,6 +1320,15 @@ static UI_FN void actor_upload_tiles(unsigned slot,const void *pixels,const uint
     actor_vram_tiles[slot][0]=tiles[0];actor_vram_tiles[slot][1]=tiles[1];
     if(tiles[0]|tiles[1])actor_hidden_slots&=(uint16_t)~(1u<<slot);else actor_hidden_slots|=(uint16_t)(1u<<slot);
 }
+/* At a tile-aligned X, one source tile spans at most two terrain
+ * rows in the same column. A low maximum in each proves every row clear;
+ * a ring mismatch also has zero depth in actor_depth_source. */
+static UI_FN int actor_column_clear(int left,int top,int foot){
+ unsigned id=render_slot(render_tile(left),render_tile(top));
+ if(depth_max[id]>foot)return 0;
+ id+=31;if(id>=WORLD_TILES)id-=WORLD_TILES;
+ return depth_max[id]<=foot;
+}
 /* Per-tile depth masking and software lighting of one decoded 64x64 frame.
  * Touches only the given pixels, tile bits and hidden count. */
 static __attribute__((noinline)) void actor_mask_and_light(uint8_t *pixels,uint32_t tiles[2],unsigned *hidden,
@@ -1327,6 +1341,7 @@ static __attribute__((noinline)) void actor_mask_and_light(uint8_t *pixels,uint3
         uint32_t *a=(uint32_t*)pixels+tile*8;
         if(!(a[0]|a[1]|a[2]|a[3]|a[4]|a[5]|a[6]|a[7])){tiles[half]&=~bit;continue;}
         int left=wx+(tile&7)*8,top=wy+(tile>>3)*8;
+        if(!(left&7)&&actor_column_clear(left,top,foot))continue;
         if(!actor_mask_tile(a,left,top,foot,!slot,hidden))tiles[half]&=~bit;
     }
     lighting_actor(pixels,band,bank,tiles);
@@ -1349,7 +1364,6 @@ static unsigned load_town_frame(int slot,const uint8_t *base,int dir,int frame,i
         d_raw_ref[slot]=255;
         for(int i=0;i<13;i++)if(d_raw_base[i]==base && d_raw_dir[i]==dir && d_raw_frame[i]==frame){cached=i;break;}
         if(cached<0){
-            actor_frame_tiles(base,(unsigned)(dir*count+frame),tiles);
             /* Preserve the other visible actors' raw frames. Without these
              * references a full screen can turn one miss into thirteen. */
             unsigned pinned=0;for(int i=0;i<13;i++)if(d_raw_ref[i]<13)pinned|=1u<<d_raw_ref[i];
@@ -1357,7 +1371,7 @@ static unsigned load_town_frame(int slot,const uint8_t *base,int dir,int frame,i
             cached=raw_next;if(++raw_next==13)raw_next=0;
             uint8_t *dst=(uint8_t*)town_map+DUNGEON_LAYOUT_OFFSET+MAP_W*MAP_H*2+cached*2048;
             d_raw_base[cached]=0;
-            if(actor_frame_external(base,(unsigned)(dir*count+frame),dst,2048,load_buffer+ACTOR_SCRATCH_WORD,lz_word(base)==0x33525053u?asset_lightning_frame_pool:asset_hero_frame_pool,asset_hero_frame_pool)!=2048)return display_bank;
+            if(actor_frame_with_tiles(base,(unsigned)(dir*count+frame),dst,2048,load_buffer+ACTOR_SCRATCH_WORD,lz_word(base)==0x33525053u?asset_lightning_frame_pool:asset_hero_frame_pool,asset_hero_frame_pool,tiles)!=2048)return display_bank;
             D_RAW_TILES[cached][0]=tiles[0];D_RAW_TILES[cached][1]=tiles[1];
             d_raw_base[cached]=base;d_raw_dir[cached]=dir;d_raw_frame[cached]=frame;
         }
@@ -1829,8 +1843,13 @@ static UI_FN void draw_spell_image(const EffectPlan *p,int wx,int wy,unsigned ke
  for(unsigned j=0;j<count;j++)add_spell_obj(wx,wy,effect_plan_tile(p,((first+j)<<8)|(key&255)),first+j);
 }
 static UI_FN unsigned persistent_image(unsigned index,unsigned spell,unsigned frame){
- unsigned growth=spell==SPELL_FIREWALL?game_spell_firewall_stage(index):0;
- if(growth)return (22<<8)|growth;
+ if(spell==SPELL_FIREWALL){
+  unsigned growth=game_spell_firewall_stage(index);
+  if(growth)return (22<<8)|growth;
+  /* Mature wall cells all use the same animation clock, not a native pose. */
+  unsigned cls=spell_effect_class[SPELL_FIREWALL];
+  return (cls<<8)|((frame/3)%spell_effect_geometry[cls].frames+1);
+ }
  unsigned native_frame=0,cls=game_spell_effect_pose(index,frame,&native_frame);return cls?(cls<<8)|(native_frame+1):spell_image(spell_effect_class[spell],frame);
 }
 THUMB_FN static UI_FN void draw_spell_effects(unsigned frame){
@@ -1841,7 +1860,7 @@ THUMB_FN static UI_FN void draw_spell_effects(unsigned frame){
  int16_t arrow_xy[MAX_ARROWS][2],bolt_xy[MAX_SPELL_BOLTS][2],effect_xy[SPELL_EFFECT_VIEWS][2];
  _Static_assert(4*(MAX_ARROWS+MAX_SPELL_BOLTS+SPELL_EFFECT_VIEWS)+SPELL_EFFECT_VIEWS==516,"effect query cache stack delta");
  unsigned portal=spell_image(10,frame),shield=spell_image(11,0),phase=coop_active||game.paused?0:projectile_phase;
- EffectPlan plan={0};int x,y;
+ EffectPlan plan={0};int x,y;unsigned effect_limit=0;
  unsigned red=0;int redx=0,redy=0;
  if(!game.area&&((dungeon_level==15&&quest_progress.stage[15]>=2)||(dungeon_level==REGION_VILE&&quest_progress.state[15]==3))){
   for(unsigned i=0;i<MAX_PROPS;i++)if(game.props[i].kind==PROP_VILE_ENTRY){red=spell_image(220,frame);redx=DUNGEON_ORIGIN+(game.props[i].x-game.props[i].y)*16;redy=72+(game.props[i].x+game.props[i].y)*8;break;}
@@ -1867,7 +1886,8 @@ THUMB_FN static UI_FN void draw_spell_effects(unsigned frame){
    bolt_xy[i][0]=(int16_t)wx;bolt_xy[i][1]=(int16_t)wy;
    bolts[i]=spell_image(spell_art_class(spell,game_spell_bolts[i].vx,game_spell_bolts[i].vy),frame);effect_plan_add(&plan,bolts[i]);
   }
-  if(game_spell_effects_active())for(unsigned i=0;i<SPELL_EFFECT_VIEWS;i++){
+  effect_limit=game_spell_effect_view_limit();
+  for(unsigned i=0;i<effect_limit;i++){
    int wx,wy;unsigned spell=game_spell_effect_view_phase(i,phase,&wx,&wy);
    if(!spell||wx<cam_x-32||wx>cam_x+272||wy<cam_y-16||wy>cam_y+208)continue;
    effect_xy[i][0]=(int16_t)wx;effect_xy[i][1]=(int16_t)wy;
@@ -1890,7 +1910,7 @@ THUMB_FN static UI_FN void draw_spell_effects(unsigned frame){
    for(unsigned n=0;n<count;n++)add_spell_obj(wx-offsets[n][0],wy-offsets[n][1],tile,bolts[i]>>8);
   }else add_spell_obj(wx,wy,tile,bolts[i]>>8);
  }
- for(unsigned i=0;i<SPELL_EFFECT_VIEWS;i++)if(effects[i]){
+ for(unsigned i=0;i<effect_limit;i++)if(effects[i]){
   int wx=effect_xy[i][0],wy=effect_xy[i][1];unsigned key=effects[i];
   draw_spell_image(&plan,wx,wy,key);
  }

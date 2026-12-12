@@ -6,6 +6,10 @@
 #define DG_CLOSED (DG_EDGES+320)
 _Static_assert(GAME_ROOMS_LIVE_OFFSET+GAME_ROOMS_LIVE_BYTES+2314<=sizeof(town_map),"door graph exceeds arena");
 static unsigned door_graph_origin;
+/* Cache only the component reach verdict. The final door tile check stays
+ * live. Rebuilding reach invalidates every entry, even for a new level.
+ * The exact cell tag also tolerates actor reuse or cache index collisions. */
+static uint16_t door_reach_cache[64];
 static UI_FN unsigned door_graph_at(unsigned x,unsigned y){
  if(x>=80||y>=80)return 0;
  for(unsigned r=DG_ROWS[y];r<DG_ROWS[y+1];r++)if(x<DG_RUNS[r*2])return DG_RUNS[r*2+1];
@@ -68,12 +72,20 @@ static UI_FN void closed_door_prepare(void){
  unsigned from=door_graph_at(game.x,game.y);
  if(closed_door_cull_valid&&from==door_graph_origin)return;
  door_graph_origin=from;door_graph_reach(DG_CLOSED,from);closed_door_cull_valid=1;
+ for(unsigned i=0;i<64;i++)door_reach_cache[i]=0;
 }
 THUMB_FN static UI_FN unsigned closed_door_monster_hidden(unsigned i){
  if(game.area||!closed_door_cull_enabled)return 0;
  if(door_graph_state!=1)return closed_door_fallback_hidden(i);
- const Enemy *e=&game.enemies[i];unsigned to=door_graph_at(e->x,e->y);
+ const Enemy *e=&game.enemies[i];
+ if(!door_graph_origin||e->x>=80||e->y>=80)return 0;
+ unsigned cell=e->y*80+e->x,entry=door_reach_cache[i&63];
+ if((entry>>1)!=cell+1){
+  unsigned to=door_graph_at(e->x,e->y);
+  entry=((cell+1)<<1)|(to&&!closed_door_bit(DG_CLOSED,to));
+  door_reach_cache[i&63]=(uint16_t)entry;
+ }
  /* Unreachable components include quest seals. Never infer line of sight:
   * a room connected by another open route retains its previous rendering. */
- return door_graph_origin&&to&&!closed_door_bit(DG_CLOSED,to)&&!closed_door_tile(e->y*80+e->x);
+ return (entry&1)&&!closed_door_tile(cell);
 }

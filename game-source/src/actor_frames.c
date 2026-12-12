@@ -20,10 +20,9 @@ THUMB_FN static ROM_FN const uint32_t *raw_tile_record(const uint8_t *clip,unsig
  unsigned first=12+count*4,offset=lz_word(clip+12+index*4);
  if((offset&3)||offset<first||offset>limit-12)return 0;
  const uint32_t *record=(const uint32_t*)(clip+offset);
- unsigned bytes=record[0],low=record[1],high=record[2],tiles=0;
+ unsigned bytes=record[0],low=record[1],high=record[2];
  if(bytes>2048||(bytes&31)||bytes>limit-offset-12)return 0;
- for(unsigned m=low;m;m&=m-1)tiles++;
- for(unsigned m=high;m;m&=m-1)tiles++;
+ unsigned tiles=actor_tile_count(low)+actor_tile_count(high);
  if(bytes!=tiles*32)return 0;
  return record;
 }
@@ -32,10 +31,11 @@ ROM_FN unsigned actor_frame_tiles(const uint8_t *clip,unsigned index,uint32_t ti
  const uint32_t *record=raw_tile_record(clip,index);if(!record)return 0;
  tiles[0]=record[1];tiles[1]=record[2];return 1;
 }
-static ROM_FN unsigned raw_tile_frame(const uint8_t *clip,unsigned index,void *destination,unsigned capacity){
+THUMB_FN static ROM_FN unsigned raw_tile_frame(const uint8_t *clip,unsigned index,void *destination,unsigned capacity,uint32_t tiles[2]){
  if(capacity<2048||((uintptr_t)destination&3))return 0;
  const uint32_t *record=raw_tile_record(clip,index);if(!record)return 0;
  unsigned low=record[1],high=record[2];
+ if(tiles){tiles[0]=low;tiles[1]=high;}
  uint32_t *dst=destination;const uint32_t *src=record+3;
  for(unsigned half=0;half<2;half++){
   unsigned bits=half?high:low;
@@ -72,10 +72,10 @@ static __attribute__((noinline)) unsigned xor_nibbles(const uint8_t *data,unsign
 }
 /* Up to three sparse XOR patches on one independent key frame. No recursion,
  * allocation, persistent decompression state, or actor-dependent cache keys. */
-THUMB_FN ROM_FN unsigned actor_frame_external(const uint8_t *clip,unsigned index,void *destination,unsigned capacity,
-                            void *scratch,const uint8_t *pool,const uint8_t *external_pool){
+THUMB_FN ROM_FN unsigned actor_frame_with_tiles(const uint8_t *clip,unsigned index,void *destination,unsigned capacity,
+                            void *scratch,const uint8_t *pool,const uint8_t *external_pool,uint32_t tiles[2]){
  unsigned magic=lz_word(clip);
- if(magic==RAW_TILE_MAGIC)return raw_tile_frame(clip,index,destination,capacity);
+ if(magic==RAW_TILE_MAGIC)return raw_tile_frame(clip,index,destination,capacity,tiles);
  if(magic!=CLIP_MAGIC&&magic!=0x33525053u)return lz_block(clip,index,destination,capacity);
  if(capacity<2048||index>=lz_word(clip+4)||!pool||!scratch||scratch==destination)return 0;
  if(((uintptr_t)destination|(uintptr_t)scratch)&3)return 0;
@@ -121,4 +121,8 @@ THUMB_FN ROM_FN unsigned actor_frame_external(const uint8_t *clip,unsigned index
  return 2048;
 }
 
+ROM_FN unsigned actor_frame_external(const uint8_t *clip,unsigned index,void *destination,unsigned capacity,
+                            void *scratch,const uint8_t *pool,const uint8_t *external_pool){
+ return actor_frame_with_tiles(clip,index,destination,capacity,scratch,pool,external_pool,0);
+}
 ROM_FN unsigned actor_frame(const uint8_t *clip,unsigned index,void *destination,unsigned capacity,void *scratch,const uint8_t *pool){return actor_frame_external(clip,index,destination,capacity,scratch,pool,0);}

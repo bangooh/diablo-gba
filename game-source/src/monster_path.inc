@@ -107,6 +107,31 @@ static AI_ROM int monster_path_step(const Game *g,int i,int tx,int ty){
  if(!far_target&&
     !monster_path_cell(cells,g,i,ox,oy,gx-1,gy)&&!monster_path_cell(cells,g,i,ox,oy,gx+1,gy)&&
     !monster_path_cell(cells,g,i,ox,oy,gx,gy-1)&&!monster_path_cell(cells,g,i,ox,oy,gx,gy+1))return -1;
+ /* A diagonal step requires both cardinal corners to be open. Every
+  * complete route must therefore also connect to the target by cardinal
+  * steps. Prove a small pocket closed before expanding the main frontier.
+  * Reuse the empty heap as a queue. Each interior cell enters once.
+  * Reaching the edge or even a blocked origin is inconclusive: preserve
+  * the original search and its first-step rules in either case. */
+ if(!far_target){
+  unsigned seen[7]={0,0,0,8,0,0,0};
+  unsigned head=0,tail=1;heap[0]=3+3*8;
+  while(head<tail){
+   unsigned p=heap[head++];
+   for(unsigned j=0;j<4;j++){
+    unsigned q=p+(j==0?1:j==1?-1:j==2?8:-8),x=q%8,y=q/8;
+    if(seen[y]&(1u<<x))continue;
+    seen[y]|=1u<<x;
+    int lx=gx+(int)x-3,ly=gy+(int)y-3;
+    if(lx==MONSTER_PATH_SIDE/2&&ly==MONSTER_PATH_SIDE/2)goto search;
+    if(!monster_path_cell(cells,g,i,ox,oy,lx,ly))continue;
+    if(!x||!y||x==6||y==6)goto search;
+    heap[tail++]=q;
+   }
+  }
+  return -1;
+ }
+search:
  monster_path_push(heap,&count,center|(2*start<<22));
 #ifdef MONSTER_PATH_PROFILE
  monster_path_frontier_peak=1;

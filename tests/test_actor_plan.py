@@ -52,7 +52,7 @@ static uint32_t next(void){prng^=prng<<13;prng^=prng>>17;prng^=prng<<5;return pr
 ''' + '\n'.join([
     function('dormant_monsters.inc','void visible_actors_collect('),
     function('actor_palette.inc','enum { ACTOR_NOT_VISIBLE'),
-    function('death_sprites.inc','unsigned actor_tile_count('),
+    function('actor_frames.h','unsigned actor_tile_count('),
 ]) + r'''
 /* Trace every attempt, including actors rejected after image sharing or limits. */
 static struct {int event[256][6],n,slots,objects,doors;} trace,reference;

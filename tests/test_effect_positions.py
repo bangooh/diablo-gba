@@ -14,6 +14,12 @@ def extract(text,start):
 
 with tempfile.TemporaryDirectory() as tmp:
  d=Path(tmp)
+ # Resolve ../generated headers through the last include directory only
+ # when the checkout lacks the original assets.
+ (d/'src').mkdir()
+ (d/'generated').mkdir()
+ (d/'generated/monster71_meta.h').write_text('enum { MONSTER_AI_BAT, MONSTER_AI_SNAKE, MONSTER_AI_SKELBOW, MONSTER_AI_GOATBOW }; static const unsigned char monster71_ai[242]={0};\n')
+ (d/'generated/item_kinds.h').write_text('enum { ITEM_COUNT=256 };\n')
  for kind,path in zip(('old','new'),paths):
   function=extract(path.read_text(),'THUMB_FN static UI_FN void draw_spell_effects(unsigned frame){')
   (d/f'test_draw_{kind}.inc').write_text(function.replace('draw_spell_effects(',f'draw_{kind}('))
@@ -21,6 +27,6 @@ with tempfile.TemporaryDirectory() as tmp:
  (d/'test_bolt_world.inc').write_text(body)
  exe=d/'test'
  subprocess.run([os.environ.get('CC','cc'),'-std=gnu11','-O2','-DGRAPHICS_ASSETS',
-                 '-I'+str(d),'-I'+str(root/'game-source/src'),*shlex.split(os.environ.get('CFLAGS','')),
+                 '-I'+str(d),'-I'+str(root/'game-source/src'),'-I'+str(d/'src'),*shlex.split(os.environ.get('CFLAGS','')),
                  str(root/'tests/test_effect_positions.c'),'-o',str(exe)],check=True)
  subprocess.run([str(exe)],check=True)

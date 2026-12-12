@@ -154,6 +154,15 @@ static EFFECT_FN void nova_step(Game *g){
 /* World-pixel views are presentation only; one shared image draws all sixteen
  * wave samples. Physics never depends on camera, OAM admission or lighting. */
 unsigned game_spell_effects_active(void){return effect_mask&126;}
+/* Preserve the legacy effect gate, then bound both draw passes using
+ * the actual pools. An expired or newly allocated wave can differ from
+ * the tick mask. Never skip a live higher wave after a hole. */
+EFFECT_FN unsigned game_spell_effect_view_limit(void){
+ if(!game_spell_effects_active())return 0;
+ if(apocalypse.ticks)return SPELL_EFFECT_VIEWS;
+ for(unsigned n=NOVA_SLOTS;n;n--)if(nova_waves[n-1].age)return PERSISTENT_SLOTS+n*16;
+ return PERSISTENT_SLOTS;
+}
 EFFECT_FN unsigned game_spell_effect_view_phase(unsigned index,unsigned phase,int *wx,int *wy){
  if(index>=APOCALYPSE_FIRST){unsigned n=index-APOCALYPSE_FIRST;
   if(n>=APOCALYPSE_VIEWS||!apocalypse.ticks||!apocalypse.active[n])return 0;

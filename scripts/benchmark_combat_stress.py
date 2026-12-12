@@ -10,12 +10,15 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = "c48399ad8337283c939cf4fa9fb4181a4921f416"
+STANDARD_SCENES = (5, 7, 8, 9, 10, 11, 12, 13, 14)
+COMBINED_SCENES = (15, 16)
 # Include the draw helpers as well as the translation units. Otherwise the
 # reference renderer would be built against the new palette/lighting API.
 COMBAT_SOURCES = (
     "gba_mode0.c", "spells.c", "monster_ai.c", "monster_path.inc",
     "actor_palette.inc", "crowd_frames.inc", "death_sprites.inc",
-    "dormant_monsters.inc",
+    "dormant_monsters.inc", "arrows.c", "door_graph.inc", "spell_effects.inc",
+    "spells.h", "quest_npcs.inc", "actor_frames.h", "actor_frames.c",
 )
 
 
@@ -29,6 +32,10 @@ def prepare(args, label):
                 ["git", "show", args.baseline_ref + ":game-source/src/" + name], cwd=ROOT)
             (src / "src" / name).write_bytes(data)
     fixture = (ROOT / "tests/fixtures/combat_stress.inc").read_text()
+    if args.seed != 0x0978:
+        if not 0 < args.seed <= 0xffffffff or fixture.count("0x0978") != 2:
+            raise ValueError("Expected a nonzero 32-bit seed and two fixture seed sites")
+        fixture = fixture.replace("0x0978", hex(args.seed) + "u")
     if args.combined:
         fixture = "#define COMBAT_STRESS_COMBINED 1\n" + fixture
     path = src / "src/gba_mode0.c"
@@ -50,8 +57,18 @@ def prepare(args, label):
         if code.count(anchor) != 1 or code.count("perf_setup();") != 1:
             raise RuntimeError("Cannot insert fixed-step capture")
         code = code.replace("perf_setup();", "perf_setup();while(perf_control[1]==1){}")
-        code = code.replace(anchor, "perf_control[1]=3;while(perf_control[1]==3){}"
-                            "perf_update();singleplayer_run_frame(0,0,2,&state);")
+        # Drive movement and attack from simulation time, never host time.
+        inputs = ""
+        if args.check_standard_pixels:
+            inputs = ("static const unsigned directions[]={16,128,32,64};"
+                      "static unsigned previous_key;"
+                      "held=perf_control[0]==7?1:(perf_control[0]==5||perf_control[0]==14)"
+                      "?directions[(state.frame/120)%4]:0;"
+                      "pressed=held&~previous_key;previous_key=held;")
+        else:
+            inputs = "held=pressed=0;"
+        code = code.replace(anchor, "perf_control[1]=3;while(perf_control[1]==3){}" + inputs +
+                            "perf_update();singleplayer_run_frame(held,pressed,2,&state);")
     path.write_text(code)
     return src
 
@@ -76,7 +93,7 @@ def measure(args, label):
     if args.check_pixels:
         return command
     results = []
-    scenes = (15, 16) if args.combined else (5, 7, 8, 9, 10, 11, 12, 13, 14)
+    scenes = COMBINED_SCENES if args.combined else STANDARD_SCENES
     for scene in scenes:
         data = json.loads(subprocess.check_output(command + [str(scene)], text=True))
         if args.combined:
@@ -90,9 +107,9 @@ def measure(args, label):
         (args.output / (label + ".json")).write_text(json.dumps(results, indent=2) + "\n")
 
 
-def compare_pixels(commands):
+def compare_pixels(commands, scenes):
     frames = 600
-    for scene in (15, 16):
+    for scene in scenes:
         with tempfile.TemporaryFile() as before, tempfile.TemporaryFile() as after:
             for command, stream in zip(commands, (before, after)):
                 subprocess.run(command + [str(scene), str(frames)], stdout=stream, check=True)
@@ -110,18 +127,26 @@ def main():
     for key in ("zig", "runner", "output"):
         parser.add_argument("--" + key, required=True, type=Path)
     parser.add_argument("--baseline-ref", default=BASELINE)
+    parser.add_argument("--seed", type=lambda value: int(value, 0), default=0x0978)
     parser.add_argument("--generated", type=Path, default=ROOT / "game-source/generated")
     parser.add_argument("--combined", action="store_true", help="Wall combat with hostile volleys and player spells")
-    parser.add_argument("--check-pixels", action="store_true",
-                        help="Compare fixed-step mixed combat captures instead of measuring FPS")
+    capture = parser.add_mutually_exclusive_group()
+    capture.add_argument("--check-pixels", action="store_true",
+                         help="Compare fixed-step mixed combat captures instead of measuring FPS")
+    capture.add_argument("--check-standard-pixels", action="store_true",
+                         help="Compare all nine standard scenes with deterministic replay inputs")
     args = parser.parse_args()
-    if args.check_pixels:
+    if args.check_standard_pixels:
+        if args.combined:
+            parser.error("--check-standard-pixels cannot be used with --combined")
+        args.check_pixels = True
+    elif args.check_pixels:
         args.combined = True
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
     commands = [measure(args, label) for label in ("before", "after")]
     if args.check_pixels:
-        compare_pixels(commands)
+        compare_pixels(commands, COMBINED_SCENES if args.combined else STANDARD_SCENES)
 
 
 if __name__ == "__main__":
