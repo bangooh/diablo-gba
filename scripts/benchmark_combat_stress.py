@@ -31,7 +31,7 @@ def prepare(args, label):
             data = subprocess.check_output(
                 ["git", "show", args.baseline_ref + ":game-source/src/" + name], cwd=ROOT)
             (src / "src" / name).write_bytes(data)
-    fixture = (ROOT / "tests/fixtures/combat_stress.inc").read_text()
+    fixture = (ROOT / "tests/benchmarks/combat_stress.inc").read_text()
     if args.seed != 0x0978:
         if not 0 < args.seed <= 0xffffffff or fixture.count("0x0978") != 2:
             raise ValueError("Expected a nonzero 32-bit seed and two fixture seed sites")

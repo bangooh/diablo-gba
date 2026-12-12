@@ -15,7 +15,7 @@ for name in ('src','generated'):
 shutil.copy(r/'game-source/link.ld',src/'link.ld')
 f=src/'src/gba_mode0.c';s=f.read_text()
 fixture='monster_attack_benchmark.inc' if a.monster_attacks else 'animation_trim_benchmark.inc'
-s=s.replace('UI_FN int main(void){',(r/'tests/fixtures'/fixture).read_text()+'\nUI_FN int main(void){',1)
+s=s.replace('UI_FN int main(void){',(r/'tests/benchmarks'/fixture).read_text()+'\nUI_FN int main(void){',1)
 s=s.replace('frontend_enter(&state.animation_frame,1);','animation_benchmark();',1);f.write_text(s)
 header=(r/'game-source/src/animation_trim.h').read_text()
 for enabled,name,reuse in ((0,'original',a.baseline_build),(1,'trim',a.trial_build)):

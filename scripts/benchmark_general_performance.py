@@ -10,7 +10,7 @@ for name in ['src','generated']:shutil.copytree(root/name,src/name,dirs_exist_ok
 shutil.copy(root/'link.ld',src/'link.ld')
 for label,reuse in [('release',a.release_build),('trial',a.trial_build)]:
  s=subprocess.check_output(['git','-C',str(repo),'show','b098dfb3c3cbe05e76b55c3446d42dcf1637156e:game-source/src/gba_mode0.c'],text=True) if label=='release' else (root/'src/gba_mode0.c').read_text()
- s=s.replace('UI_FN int main(void){',(repo/'tests/fixtures/general_performance.inc').read_text()+'\nUI_FN int main(void){',1).replace('frontend_enter(&state.animation_frame,1);','perf_setup();',1)
+ s=s.replace('UI_FN int main(void){',(repo/'tests/benchmarks/general_performance.inc').read_text()+'\nUI_FN int main(void){',1).replace('frontend_enter(&state.animation_frame,1);','perf_setup();',1)
  s=s.replace('singleplayer_run_frame(held,pressed,elapsed,&state);','perf_update();singleplayer_run_frame(held,pressed,elapsed,&state);',1)
  (src/'src/gba_mode0.c').write_text(s);dest=(work/label)
  with open(str(dest)+'.log','w') as log:

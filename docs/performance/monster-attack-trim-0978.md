@@ -47,5 +47,5 @@ Reproduce using scripts/benchmark_animation_trim.py --monster-attacks, with
 --baseline-build pointing at the previous animation trial and --trial-build at
 this build. Other required arguments: --zig, --runner, --output. The runner is
 compiled from tests/animation_benchmark_runner.c against mGBA 0.10.5. The fixture
-is tests/fixtures/monster_attack_benchmark.inc. Generated benchmark ROMs are
+is tests/benchmarks/monster_attack_benchmark.inc. Generated benchmark ROMs are
 not playable distribution builds. Save layout and Standard flash code unchanged.

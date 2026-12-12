@@ -6,7 +6,7 @@ from pathlib import Path
 import os, shlex, subprocess, sys, tempfile
 root=Path(__file__).resolve().parents[1]
 work=root.parent/'perf-work'
-paths=list(map(Path,sys.argv[1:])) or [root/'tests/fixtures/effect_positions_before.inc',root/'game-source/src/gba_mode0.c']
+paths=list(map(Path,sys.argv[1:])) or [root/'tests/benchmarks/effect_positions_before.inc',root/'game-source/src/gba_mode0.c']
 assert len(paths)==2
 
 def extract(text,start):
