@@ -39,8 +39,9 @@ def main():
     if args.zig:
         command += ['--zig', str(args.zig.resolve())]
     subprocess.run(command, check=True)
+    final = output / 'variants/packed' if args.zig else output / 'game-source'
     files = []
-    for path in sorted((output / 'game-source/generated').iterdir()):
+    for path in sorted((final / 'generated').iterdir()):
         if path.is_file() and path.suffix in ('.bin', '.lz', '.rle', '.h', '.inc'):
             files.append(dict(file=path.name, bytes=path.stat().st_size,
                               sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
@@ -48,6 +49,8 @@ def main():
                   mpq_sha256=mpq_info['sha256'],
                   generation_completed=True, rom_build_completed=bool(args.zig),
                   runtime_verified=False, outputs=files)
+    if args.zig:
+        report['rom_sha256'] = json.loads((output / 'variants/rom-sha256.json').read_text())
     (output / 'complete-generation-report.json').write_text(json.dumps(report, indent=2) + '\n')
 
 

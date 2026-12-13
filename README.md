@@ -19,6 +19,12 @@ Repository: https://github.com/bangooh/diablo-gba
 
 ### 0.9.7.9
 
+**Wounded Townsman · 2026-12-13**
+
+The first conversation with the Wounded Townsman now plays his full
+Butcher quest introduction. A save that has already passed this conversation
+will keep its progress. Both builds use the existing save format.
+
 **Audio R1 · 2026-12-13**
 
 - In single player at Sound 5 (default), a sword or dagger drop, sword pickup
@@ -79,7 +85,7 @@ Long descriptions and reward menus no longer cover the health and mana globes.
 The tested Standard and EZ4 builds restore missing black pixels on all three heroes
 and eight town NPCs while keeping the 15-color hero palettes.
 The [sprite repair](docs/performance/opaque-zero-audit-0979.md) runs
-separately from MPQ generation. See the [release notes](docs/RELEASE-0.9.7.9.md)
+automatically when building with Zig. See the [release notes](docs/RELEASE-0.9.7.9.md)
 and [build record](docs/BUILD-0.9.7.9.json).
 
 ### 0.9.7.8

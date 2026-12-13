@@ -6,6 +6,12 @@ This revision keeps the **0.9.7.9** version label, existing save format and
 15-color hero palettes. If you downloaded an earlier build, back up your
 save first. Use the same revised build on every system in a link party.
 
+**Wounded Townsman · 2026-12-13**
+
+The first conversation with the Wounded Townsman now plays his full
+Butcher quest introduction. A save that has already passed this conversation
+will keep its progress. Both builds use the existing save format.
+
 **Audio R1 · 2026-12-13**
 
 - In single player at Sound 5 (default), a sword or dagger drop, sword pickup

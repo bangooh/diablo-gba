@@ -142,5 +142,6 @@ header.write_text(re.sub(r'(FRONT_OPENING_STREAM_BYTES\s*=\s*)\d+',lambda m:m[1]
 shutil.copy2(ROOT/'docs/native-palette-checks.json',game/'generated/native-palette-checks.json')
 (base/'extended-report.json').write_text(json.dumps(dict(full_mpq_rom_verified=False,stages=done),indent=2)+'\n')
 if a.zig:
- subprocess.run([sys.executable,str(ROOT/'game-source/build.py'),'--zig',str(a.zig.resolve()),'--source-root',str(game),'--output',str(base/'rom')],check=True)
+ from build_wounded import build
+ build(game,Path(mpq),base/'variants',a.zig.resolve())
 print('Generation stages completed; inspect build and runtime validation separately.',flush=True)

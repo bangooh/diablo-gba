@@ -109,29 +109,59 @@ def choose_parents(lib, pool, pixels, offsets):
             for i, ref in enumerate(parent) if ref != -2}
 
 
-def compact(lib, clips, main, extra, read, all_players=False, across_actions=False, across_directions=False, direction_groups=8, lightning_only=False):
+def leaf_changes(lib, pool, read):
+    """Trade at most one extra decode step for space on terminal frames."""
+    records = {}
+    parents = set()
+    pos = 8
+    while pos < len(pool):
+        mode, depth, size = struct.unpack_from('<BBH', pool, pos)
+        if mode not in (0, 3, 4) or depth > 3 or pos + 4 + size > len(pool):
+            raise ValueError(f'Unexpected main record at {pos}')
+        if depth:
+            parents.add(struct.unpack_from('<I', pool, pos + 4)[0])
+        records[pos] = depth, size
+        pos += 4 + size
+
+    refs = list(records)
+    pixels = [read(struct.pack('<4sII', b'SPR1', 1, ref), 0) for ref in refs]
+    offers = []
+    for i, ref in enumerate(refs):
+        depth, size = records[ref]
+        if ref in parents or depth == 3:
+            continue
+        # A bounded neighbourhood keeps the search linear in the pool size.
+        cost, j = min(((4 + lib.nibble_cost(pixels[i], pixels[j]), j)
+                       for j in range(max(0, i - 220), min(i + 221, len(refs)))
+                       if i != j and records[refs[j]][0] <= depth), default=(size, i))
+        if cost < size:
+            offers.append((size - cost, ref, refs[j], cost))
+
+    changes = {}
+    saved = 0
+    for gain, ref, parent, cost in sorted(offers, reverse=True):
+        # Freeze both endpoints. Never create cycles or deepen a subtree.
+        if parent in changes or ref in parents:
+            continue
+        changes[ref] = parent, cost
+        parents.add(parent)
+        saved += gain
+        if saved > 76000:
+            break
+    print(f'Repacked {len(changes)} terminal records, saved {saved} bytes')
+    return changes
+
+
+def compact(lib, clips, main, extra, read, all_players=False, across_actions=False, across_directions=False, direction_groups=8, lightning_only=False, leaves=False):
     original_main = main
     if lightning_only:
         main = extra
     magic = b'SPR3' if lightning_only else b'SPR1'
-    groups = defaultdict(dict)
-    for name, clip in clips.items():
-        match = re.fullmatch(r'(?:hero|spell)_([wrs])[lmh][nusdbmhta]_(as|aw|at|ht|st|wl|bl|fm|qm|lm)\.lz', name)
-        if not match or (not all_players and match[1]!='w') or clip[:4] != magic:
-            continue
-        n = struct.unpack_from('<I', clip, 4)[0]
-        for k, ref in enumerate(struct.unpack_from(f'<{n}I', clip, 8)):
-            groups[match[1], "all" if across_actions else match[2], (0 if across_directions else k * direction_groups // n)][ref] = (clip, k)
-
-    used, changes = set(), {}
-    for _, group in sorted(groups.items()):
-        offsets = [ref for ref in group if ref not in used]
-        if offsets:
-            used.update(offsets)
-            pixels = b''.join(read(*group[ref]) for ref in offsets)
-            changes.update(choose_parents(lib, main, pixels, offsets))
-    if not changes:
-        raise ValueError('No Warrior references to compact')
+    if leaves:
+        changes = leaf_changes(lib, main, read)
+    else:
+        changes = group_changes(lib, clips, main, read, magic, all_players,
+                                across_actions, across_directions, direction_groups)
 
     result = bytearray(main[:8])
     positions, depths = {}, {}
@@ -161,7 +191,7 @@ def compact(lib, clips, main, extra, read, all_players=False, across_actions=Fal
             parent = struct.unpack_from('<I', body)[0]
             body = struct.pack('<I', emit(parent)) + body[4:]
             new_depth = depths[parent] + 1
-        if new_depth > depth:
+        if new_depth > (3 if leaves else depth):
             raise ValueError(f'Chain too deep at {ref}')
         positions[ref], depths[ref] = len(result), new_depth
         result.extend(struct.pack('<BBH', mode, new_depth, len(body)) + body)
@@ -193,6 +223,29 @@ def compact(lib, clips, main, extra, read, all_players=False, across_actions=Fal
     return bytes(result), bytes(extra), positions
 
 
+def group_changes(lib, clips, main, read, magic, all_players,
+                  across_actions, across_directions, direction_groups):
+    groups = defaultdict(dict)
+    for name, clip in clips.items():
+        match = re.fullmatch(r'(?:hero|spell)_([wrs])[lmh][nusdbmhta]_(as|aw|at|ht|st|wl|bl|fm|qm|lm)\.lz', name)
+        if not match or (not all_players and match[1]!='w') or clip[:4] != magic:
+            continue
+        n = struct.unpack_from('<I', clip, 4)[0]
+        for k, ref in enumerate(struct.unpack_from(f'<{n}I', clip, 8)):
+            groups[match[1], "all" if across_actions else match[2], (0 if across_directions else k * direction_groups // n)][ref] = (clip, k)
+
+    used, changes = set(), {}
+    for _, group in sorted(groups.items()):
+        offsets = [ref for ref in group if ref not in used]
+        if offsets:
+            used.update(offsets)
+            pixels = b''.join(read(*group[ref]) for ref in offsets)
+            changes.update(choose_parents(lib, main, pixels, offsets))
+    if not changes:
+        raise ValueError('No Warrior references to compact')
+    return changes
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path, required=True)
@@ -204,7 +257,10 @@ def main():
     parser.add_argument('--across-actions', action='store_true')
     parser.add_argument('--across-directions', action='store_true')
     parser.add_argument('--direction-groups', type=int, choices=(1, 2, 4, 8), default=8)
+    parser.add_argument('--leaves', action='store_true', help='Final Wound01 packing pass')
     args = parser.parse_args()
+    if args.leaves and (args.lightning_only or args.across_actions or args.across_directions):
+        parser.error('--leaves is a separate pass on the main pool')
     root, destination = args.source.resolve(), args.output.resolve()
     if root == destination or root in destination.parents or destination in root.parents:
         parser.error('Use separate source and output trees')
@@ -225,7 +281,7 @@ def main():
         original = (src / POOL).read_bytes()
         lightning = (src / LIGHTNING).read_bytes()
         before = decoder(lib, original, lightning)
-        packed, updated, positions = compact(lib, clips, original, lightning, before, args.all_players, args.across_actions, args.across_directions, args.direction_groups, args.lightning_only)
+        packed, updated, positions = compact(lib, clips, original, lightning, before, args.all_players, args.across_actions, args.across_directions, args.direction_groups, args.lightning_only, args.leaves)
         after = decoder(lib, packed, updated)
         files = {POOL: packed, LIGHTNING: updated}
         count = 0
