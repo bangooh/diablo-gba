@@ -216,7 +216,11 @@ static UI_FN void dialogue_open(unsigned npc,unsigned notice,unsigned wounded_fi
  dialogue_npc=(uint8_t)npc;dialogue_choice=0;dialogue_session=1;dialogue_dirty=1;dialogue_font_ready=0;
  dialogue_gossip=(uint8_t)graphics_frames;
  if(!shop_open_npc(npc))menu_mode=NPC_LANDING;
- if(wounded_first){dialogue_say(TOWN_TEXT_BUTCH9,0);return;}
+ if(wounded_first){
+  dialogue_say(TOWN_TEXT_BUTCH9,0);
+  dialogue_voice(TOWN_TEXT_BUTCH9);
+  return;
+ }
  if(notice){
   if(notice<TOWN_DIALOGUE_NOTICE_COUNT&&town_dialogue_notice[notice]!=TOWN_DIALOGUE_NONE)dialogue_say(town_dialogue_notice[notice],menu_mode);
   else{quest_notice=notice;dialogue_return=(uint8_t)menu_mode;menu_mode=11;}

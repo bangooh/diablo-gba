@@ -21,6 +21,10 @@ from pack_ending_audio import encode
 
 ROOT = Path(__file__).resolve().parents[1]
 RATE = 6144
+# Six VBlanks at 6144 Hz plus FIFO lookahead. Faster direct-DMA
+# replacements retain their separate 1024-byte tails.
+PCM_GUARD = 672
+assert PCM_GUARD >= (6 * RATE + 58) // 59 + 32
 SOURCE = ROOT / 'source_assets/audio_stage66'
 OUT = ROOT / 'generated'
 REPORT = OUT / 'audio-stage66-report.json'
@@ -83,7 +87,7 @@ def main():
         codec = 'packed8' if name == 'audio_music_town' else 'pcm8'
         symbol = c['symbol']+'_packed' if codec == 'packed8' else c['symbol']
         jobs.append(dict(c, symbol=symbol, path=SOURCE/c['source'], codec=codec,
-                         guard=65536 if name=='audio_music_dungeon' else 4096 if name=='front_audio' else 0 if codec=='packed8' else 1024,
+                         guard=65536 if name=='audio_music_dungeon' else 4096 if name=='front_audio' else 0 if codec=='packed8' else PCM_GUARD,
                          source_format='pcm8', gain=1))
     jobs.append(dict(symbol='asset_audio_music_menu_adpcm', path=ROOT/'source_assets/combat/music_menu.wav', codec='ima4', gain=.60, guard=0))
     for c in json.loads((OUT/'ending-audio-report.json').read_text())['clips']:
@@ -95,10 +99,10 @@ def main():
     additions = ROOT/'source_assets/monster_stage66/audio.json'
     if additions.exists():
         for c in json.loads(additions.read_text())['clips']:
-            jobs.append(dict(c, path=ROOT/c['source'], codec='pcm8', gain=.85, guard=1024))
+            jobs.append(dict(c, path=ROOT/c['source'], codec='pcm8', gain=.85, guard=PCM_GUARD))
 
     for c in json.loads((ROOT/'source_assets/monster_stage71/audio.json').read_text())['clips']:
-        jobs.append(dict(c,path=ROOT/c['source'],codec='pcm8',gain=.85,guard=1024))
+        jobs.append(dict(c,path=ROOT/c['source'],codec='pcm8',gain=.85,guard=PCM_GUARD))
 
     def convert(job):
         path, symbol, codec = job['path'], job['symbol'], job['codec']
@@ -161,7 +165,7 @@ def main():
         header += ['extern const uint8_t '+clip['symbol']+'[];',f'#define {tag}_SAMPLES {clip["samples"]}',f'#define {tag}_OUTPUT_SAMPLES {clip["samples"]}',f'#define {tag}_BYTES {clip["bytes"]}']
     write(OUT/'ending_audio.h','\n'.join(header)+'\n')
     greeting = [c for c in clips if 'voice' in c]
-    header = ['#pragma once','#include <stdint.h>',f'#define GREETING_AUDIO_RATE {RATE}','#define GREETING_AUDIO_REPEAT 1','#define GREETING_AUDIO_COUNT 8',
+    header = ['#pragma once','#include <stdint.h>',f'#define GREETING_AUDIO_RATE {RATE}','#define GREETING_AUDIO_REPEAT 1',f'#define GREETING_AUDIO_COUNT {len(greeting)}',
               'typedef struct {const uint8_t *data;unsigned samples,voice;} GreetingAudioClip;']
     header += ['extern const uint8_t '+c['symbol']+'[];' for c in greeting]
     header += ['static const GreetingAudioClip greeting_audio[GREETING_AUDIO_COUNT]={',
