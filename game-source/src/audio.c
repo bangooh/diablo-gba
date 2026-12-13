@@ -217,8 +217,9 @@ THUMB_FN static __attribute__((noinline)) void music_feed(void){
 /* FIFO A uses scaled ping-pong DMA music. At default sound5, a newly started
  * single effect uses DMA2 directly from its aligned ROM PCM. Other sound
  * levels use the existing bounded mixer and a ROM gain LUT, without a buffer.
- * Every packaged effect has >=1024 bytes
- * of silent guard; the independent VBlank IRQ stops it within one VBlank
+ * Stage 66 PCM at 6144 Hz has 672 silent bytes (six VBlanks plus FIFO).
+ * Faster direct-DMA cues keep 1024 bytes. The VBlank IRQ stops DMA
+ * within one VBlank
  * (at most275 samples, plus32 bytes FIFO prefetch), even during a slow draw.
  * Combat+item overlap keeps the bounded CPU mixer: DMA cannot add voices.
  * An unaligned resumed voice also stays in that path to preserve its exact

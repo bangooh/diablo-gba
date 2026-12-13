@@ -21,6 +21,12 @@ notices are preserved.
 
 #### 0.9.7.9
 
+**Wounded Townsman · 2026-12-13**
+
+The first conversation with the Wounded Townsman now plays his full
+Butcher quest introduction. A save that has already passed this conversation
+will keep its progress. Both builds use the existing save format.
+
 **Audio R1 · 2026-12-13**
 
 - In single player at Sound 5 (default), a sword or dagger drop, sword pickup
@@ -81,7 +87,7 @@ Long descriptions and reward menus no longer cover the health and mana globes.
 The tested Standard and EZ4 builds restore missing black pixels on all three heroes
 and eight town NPCs while keeping the 15-color hero palettes.
 The [sprite repair](docs/performance/opaque-zero-audit-0979.md) runs
-separately from MPQ generation. See the [release notes](docs/RELEASE-0.9.7.9.md)
+automatically when building with Zig. See the [release notes](docs/RELEASE-0.9.7.9.md)
 and [build record](docs/BUILD-0.9.7.9.json).
 
 #### 0.9.7.8
@@ -208,6 +214,11 @@ DevilutionX와 team Mupung에 특별히 감사드립니다.
 
 #### 0.9.7.9
 
+**부상자 음성 · 2026-12-13**
+
+마을의 부상자에게 처음 말을 걸면 도살자 퀘스트 소개 음성이 끝까지 재생됩니다.
+이미 대화를 마친 저장 파일은 기존 진행 상태를 유지합니다. 저장 형식은 그대로입니다.
+
 **오디오 개선판 R1 · 2026-12-13**
 
 - 싱글 플레이 기본 음량(Sound 5)에서 검·단검을 떨어뜨리거나 검·방패를 주울 때
@@ -266,8 +277,8 @@ DevilutionX와 team Mupung에 특별히 감사드립니다.
 
 검증한 Standard와 EZ4 빌드에서는 캐릭터의 15색 팔레트를 유지하면서 세 직업과
 마을 NPC 8명의 누락된 검정 픽셀을 복원했습니다.
-[캐릭터 그래픽 복원](docs/performance/opaque-zero-audit-0979.md)은 MPQ 변환과
-별도로 진행합니다. 자세한 내용은 [변경 기록](docs/RELEASE-0.9.7.9.md)과
+[캐릭터 그래픽 복원](docs/performance/opaque-zero-audit-0979.md)은 Zig 빌드 과정에서
+자동으로 진행합니다. 자세한 내용은 [변경 기록](docs/RELEASE-0.9.7.9.md)과
 [빌드 기록](docs/BUILD-0.9.7.9.json)을 참고하세요.
 
 #### 0.9.7.8

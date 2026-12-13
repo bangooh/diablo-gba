@@ -2,9 +2,30 @@
 
 ## 0.9.7.9 release checks
 
+### Wounded Townsman
+
+The [build record](BUILD-0.9.7.9.json) covers Standard and EZ4 with Wound01.
+These Linux builds used prepared graphics and regenerated audio. Each build
+verified 229 effect entries and the linked 61,910-byte voice payload. The
+last compression pass saved 76,154 bytes and matched all 60,432 decoded frames.
+
+In mGBA 0.10.5, a new hero was placed near the NPC via test coordinates.
+An A press advanced the Butcher quest from 1 to 2. Voice 55 decoded all
+123,819 samples over 1,204 frames. Both games displayed GAME SAVED and
+restored position (26, 33) and stage 2 from a 128 KiB save in a new process.
+Standard used stock mGBA. Stock mGBA failed the EZ4 save probe, so the EZ4
+test used a cartridge model with two separate 64 KiB pages. Physical EZ4
+power cycling and SD writeback remain untested.
+
+On Linux x86-64, the median of ten passes through the host decoder via
+Python ctypes was 2.981 → 2.987 µs/frame for 55,896 SPR1 frame references.
+The 261 frames that gained one reference step measured 3.156 → 4.326 µs
+each (100 repetitions per pass). These figures include host call overhead.
+GBA frame rates for this packing change have not been measured.
+
 ### Audio R1
 
-Both [32 MiB builds](BUILD-0.9.7.9.json) matched all 1,413 linked asset
+Both earlier Audio R1 builds matched all 1,413 linked asset
 references and ran at 59.73 fps in town in mGBA. The host tests checked
 2,100 FIFO refill cases. The following comparisons use Standard in mGBA
 on floor 13 near a wall with 24 enemies and incoming projectiles. We

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Pack exactly the eight native NPC contact greetings as 6144 Hz IMA4.
+"""Pack eight NPC greetings and the wounded townsman’s quest speech as 6144 Hz IMA4.
 
-Quest prose, gossip and the wounded townsman remain text-only. Source voice
+Other quest prose and gossip remain text-only. Source voice
 ordinals come from the complete dialogue catalog, not a reordered subset.
 """
 from array import array
@@ -36,14 +36,16 @@ def main():
         archive = mpyq.MPQArchive(str(args.mpq), listfile=False)
     header = ['#pragma once', '#include <stdint.h>',
               '#define GREETING_AUDIO_RATE 6144', '#define GREETING_AUDIO_REPEAT 1',
-              '#define GREETING_AUDIO_COUNT 8',
+              '#define GREETING_AUDIO_COUNT 9',
               'typedef struct {const uint8_t *data;unsigned samples,voice;} GreetingAudioClip;']
     rows = []
-    report = {'scope': 'Eight initial NPC greetings only; all quest/gossip prose and wounded townsman are text-only',
+    report = {'scope': 'Eight initial NPC greetings and the full Butcher quest introduction',
               'codec': 'Continuous IMA4, initial predictor/index0, one nibble per PCM16 sample, low nibble first',
               'encoded_rate': 6144, 'output_rate': 6144, 'output_repeat': 1, 'clips': []}
     outputs = {}
-    for npc in catalog['npcs']:
+    # Keep the existing eight clip indices and append the native contact event.
+    wounded = {'name': 'Wounded', 'greeting': 'TEXT_BUTCH9'}
+    for npc in [*catalog['npcs'], wounded]:
         if not npc['greeting']:
             continue
         message = messages[npc['greeting']]
@@ -79,7 +81,7 @@ def main():
             'symbol': symbol, 'filename': filename, 'encoded_sha256': sha(payload),
             'decoded_pcm8_sha256': sha(pcm8), 'adpcm_snr_db': round(10 * math.log10(signal / error), 2),
         })
-    assert len(rows) == 8 and len({c['voice_index'] for c in report['clips']}) == 8
+    assert len(rows) == 9 and len({c['voice_index'] for c in report['clips']}) == 9
     header += ['static const GreetingAudioClip greeting_audio[GREETING_AUDIO_COUNT]={', ',\n'.join(rows), '};', '']
     report['total_seconds'] = sum(c['playback_seconds'] for c in report['clips'])
     report['aligned_rom_bytes'] = sum((c['bytes'] + 3) & ~3 for c in report['clips'])

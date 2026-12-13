@@ -15,69 +15,59 @@ python scripts/regenerate_complete.py --mpq /private/DIABDAT.MPQ \
 Run from the repository root. The output directory must be new and outside this
 source tree. It will contain extracted game assets and must remain private.
 Earlier releases tested the two archives listed under MPQ checksums below.
-The process can take tens of minutes. For 0.9.7.9, see the separate sprite
-repair step and validation limits below.
-
-The Standard ROM and ELF are produced under `rom/`. `complete-generation-report.json`
-records the input MPQ and generated-file hashes; stage logs are retained separately.
-Runtime checks are separate from a successful compile.
+With Zig, the extended stage compiles object files first, repairs actor
+coverage, compacts the frame pools, then links both variants. This avoids
+linking oversized intermediate assets. Allow several GB of private space.
+The final ROMs and ELF files are in `variants/rom/` (Standard) and
+`variants/ez4/` (EZ4). The complete generation report records both hashes.
+Without Zig, generation stops before actor repair. Runtime tests are separate.
 
 If a foundation stage fails, generation stops immediately and prints the log path
 and its last 30 lines. Correct the problem and use a **new output directory**.
 Only after the foundation has completed successfully can an extended-stage failure
 be retried with the same command and `--resume`.
+If a failed link has already created `variants/`, move that private directory
+aside before retrying. The build refuses to overwrite existing output.
 Completed stages are reused only when their arguments and tracked code match.
 If an already completed stage changed, use a new output directory. Later stages
 can overwrite earlier outputs, so bypassing that guard is unsafe. Immutable
 checkpoints preserve original background, audio, floor and monster inputs.
 
-## Preparing 0.9.7.9 assets
+## Reusing prepared 0.9.7.9 assets
 
-Audio R1 requires updated sound data. The extended stage runs both packers.
-If reusing a prepared 0.9.7.9 project, update its source and tools, then
-run these commands from the game directory before rebuilding both variants.
-
-```sh
-python3 tools/pack_audio_gains.py
-python3 tools/pack_audio_hq.py /path/to/DIABDAT.MPQ
-```
-
-Start with a fresh output directory. The foundation stage now packs the
-sarcophagus, barrel and chest sounds. The extended stage checks the bounds
-of the door and wall art after building the prop atlas. An untouched
-0.9.7.8 generated directory lacks the new audio header and streams.
-
-The tested [0.9.7.9 builds](BUILD-0.9.7.9.json) used prepared graphics with
-the additional [hero and NPC repair](performance/opaque-zero-audit-0979.md).
-The automatic MPQ pipeline does not run this separate pass. To apply it
-once to a completed Standard build, keep the generated project and its
-matching object files together. Use a new destination for each command.
+Use a private copy of the completed extended project **before** the separate
+[actor repair](performance/opaque-zero-audit-0979.md). Keep its original WAVs,
+MPQ inputs and generated data. Replace src, tools and link.ld with this
+revision. Do not start from a previously repaired or compacted project.
+Run from the repository root with absolute paths.
 
 ```sh
-python3 game-source/tools/restore_actor_coverage.py \
-  --root /private/new-diablo-build/game-source --mpq /private/DIABDAT.MPQ \
-  --baseline-build /private/new-diablo-build/rom --output /private/repaired
-python3 game-source/build.py --source-root /private/repaired \
-  --zig /path/to/zig --output /private/repaired-rom
+set -e
+project=/private/prepared/game-source
+mpq=/private/DIABDAT.MPQ
+cp -R game-source/src game-source/tools game-source/link.ld "$project/"
+(
+  cd "$project"
+  python tools/pack_npc_greetings.py --mpq "$mpq"
+  python tools/pack_audio_stage66.py --mpq "$mpq"
+  python tools/pack_music_regions_stage71.py
+  python tools/pack_music_delta.py
+  python tools/pack_audio134.py "$mpq"
+  python tools/pack_audio_gains.py
+  python tools/pack_audio_hq.py "$mpq"
+  python tools/pack_entry_cows.py "$mpq"
+  python tools/pack_asset_sizes.py
+)
+python scripts/build_wounded.py --project "$project" --mpq "$mpq" \
+  --zig /path/to/zig --output /private/new-variants
 ```
 
-The hashes in the earlier repair report apply to the R3 build only.
-The [validation summary](VALIDATION.md) lists checks repeated for 0.9.7.9.
-
-## Build another variant
-
-For freshly generated assets, build the EZ4 variant in a separate private copy:
-
-```sh
-python scripts/build_generated_variant.py --project /private/new-diablo-build/game-source \
-  --variant ez4 --zig /path/to/zig --output /private/new-diablo-ez4
-```
-
-This installs `variants/flash-ez4.c` and the EZ4 frontend label without changing
-the Standard source. It also accepts `--variant standard`. To use the
-repaired graphics, pass `--project /private/repaired`. The EZ4 staging step
-places the indexed LZ lookup wrapper in ROM to leave room for bank switching
-in internal RAM. The decompression loop stays in internal RAM.
+The output directory must be new. Use a new destination for a retry after
+a failed build. The two ROMs are under `rom/` and `ez4/` inside that directory.
+Compare `rom-sha256.json` with [the reference builds](BUILD-0.9.7.9.json).
+The final packing pass checks 60,432 decoded frames. Each link checks the
+Wound01 payload, voice table entry and effect guards. EZ4 keeps bank switching
+in internal RAM and moves the indexed lookup wrapper to ROM.
 
 ## Asset-free checks
 

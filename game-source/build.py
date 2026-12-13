@@ -26,6 +26,7 @@ def main():
     parser.add_argument('--zig', required=True)
     parser.add_argument('--output', type=Path, default=PROJECT/'build')
     parser.add_argument('--source-root', type=Path, default=PROJECT)
+    parser.add_argument('--objects-only', action='store_true', help='Compile references for actor packing before linking')
     parser.add_argument('--reuse-objects', type=Path)
     parser.add_argument('--recompile', action='append', default=[])
     parser.add_argument('--expected-sha256')
@@ -82,6 +83,8 @@ def main():
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=opts.jobs) as pool:
         objects = list(pool.map(compile_source, sources))
+    if opts.objects_only:
+        return
     from tools.asset_bundle import emit_assets, referenced_assets
     required = referenced_assets(objects)
     asset_report = emit_assets(source / 'generated', output / 'assets.s', required)
