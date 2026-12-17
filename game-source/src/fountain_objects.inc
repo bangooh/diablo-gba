@@ -68,6 +68,23 @@ static Item theme_rack_reward(unsigned kind,uint32_t seed){
  }
  return item_create(ITEM_HEAL,seed); /* No eligible rack exists in valid floors. */
 }
+/* AddInfra uses Q7 duration. Retail has no IPL_SPLDUR roll, so avoid
+ * adding a persistent field to the player, cache or cartridge save. */
+static unsigned pool_duration(unsigned family){
+ unsigned ticks=1584;
+ for(unsigned n=0;n<2*family;n++)ticks+=ticks>>3;
+ const Inventory *bag=game_inventory();
+ int bonus=0;
+ for(unsigned i=0;i<ITEM_SLOTS;i++){
+  const Item *it=&bag->items[i];
+  if(it->kind>=ITEM_COUNT||it->pos<BAG_CELLS||it->pos>=BAG_CELLS+EQUIP_COUNT||
+     !(item_effects.usable&(1u<<(it->pos-BAG_CELLS)))||item_unidentified(it))continue;
+  for(unsigned j=0;j<item_power_count(it);j++)
+   if(item_power_at(it,j).power==13)bonus+=item_power_value(it,j);
+ }
+ int total=(int)ticks+(((int)ticks*bonus)>>7);
+ return total<0?0:total>10000?10000:(unsigned)total;
+}
 static int fountain_use(Game *g,unsigned index,uint32_t seed){
  Prop *p=&g->props[index];unsigned notice;
  switch(p->kind){
@@ -84,7 +101,7 @@ static int fountain_use(Game *g,unsigned index,uint32_t seed){
  }
  case PROP_MURKY_FOUNTAIN:{
   unsigned family=(game_dungeon_depth()+3)/4;if(!family)family=1;if(family>4)family=4;
-  unsigned ticks=1584;for(unsigned n=0;n<2*family;n++)ticks+=ticks>>3;
+  unsigned ticks=pool_duration(family);
   hero_progress.infra_ticks=(uint16_t)ticks;p->state=1;game_hazard_sound(2);notice=ENV_NOTICE_MURKY;break;
  }
  case PROP_TEAR_FOUNTAIN:{
@@ -110,7 +127,7 @@ static int fountain_use(Game *g,unsigned index,uint32_t seed){
  }
  case PROP_GOAT_SHRINE:case PROP_CAULDRON:{
   unsigned type=game_shrine_type(g,index);if(!shrine_apply(g,index,type,seed))return 0;
-  p->state=1;notice=ENV_NOTICE_FIRST+type;break;
+  game_hazard_sound(p->kind==PROP_GOAT_SHRINE?4:5);p->state=1;notice=ENV_NOTICE_FIRST+type;break;
  }
  default:return 0;
  }

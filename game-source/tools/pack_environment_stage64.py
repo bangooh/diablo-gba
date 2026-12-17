@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Retail fountain/theme CELs at half resolution and complete LS_FOUNTAIN PCM.
 
-The three ten-frame fountains sample every other native frame at five FPS;
+The three ten-frame fountains use all native frames at ten FPS;
 Tears uses the four frames named by objdat.cpp, not the spare CEL frames.
 Skeleton fire, banners, bodies, burning crosses, goat shrines and cauldrons
 complete the themed objects; existing candles, books and racks are reused.
@@ -17,15 +17,15 @@ from make_prop_dirty import damage_table
 from pack_environment_stage61 import cel
 
 ROOT=Path(__file__).resolve().parents[1]
-SPECS=[('BLOOD_FOUNTAIN','BloodFnt',96,[1,3,5,7,9],10),
-       ('PURIFYING_FOUNTAIN','PFountn',128,[1,3,5,7,9],10),
-       ('MURKY_FOUNTAIN','MFountn',128,[1,3,5,7,9],10),
+SPECS=[('BLOOD_FOUNTAIN','BloodFnt',96,list(range(1,11)),10),
+       ('PURIFYING_FOUNTAIN','PFountn',128,list(range(1,11)),10),
+       ('MURKY_FOUNTAIN','MFountn',128,list(range(1,11)),10),
        ('TEAR_FOUNTAIN','TFountn',128,[1,2,3,4],8),
        ('SKEL_FIRE','SkulFire',96,[1,3,5,7,9,11],11),
        ('THEME_BANNER','Banner',96,[1,2,3],3),
        ('THEME_DECAP','Decap',96,list(range(1,9)),8),
-       ('BURNING_CROSS','BurnCros',160,[1,3,5,7,9],10),
-       ('GOAT_SHRINE','GoatShrn',96,[1,3,5,7,9],10),
+       ('BURNING_CROSS','BurnCros',160,list(range(1,11)),10),
+       ('GOAT_SHRINE','GoatShrn',96,list(range(1,11)),10),
        ('CAULDRON','Cauldren',96,[1,3],3)]
 def sha(data):return hashlib.sha256(data).hexdigest()
 
@@ -64,7 +64,7 @@ def build():
         frames.extend(group)
         sources.append({'name':name+'.CEL','native_dimensions':[width,native.height],'native_frames':count,
                         'selected_frames_1based':selected,'native_delay_ticks':0 if name in ('Banner','Decap','Cauldren','BurnCros') else 2,
-                        'runtime_delay_ticks':0 if name in ('Banner','Decap','Cauldren') else 2 if name=='TFountn' else 4,
+                        'runtime_delay_ticks':0 if name in ('Banner','Decap','Cauldren') else 4 if name in ('SkulFire','BurnCros') else 2,
                         'runtime_offset':[8,-8] if name=='BurnCros' else [0,0],
                         'sha256':sha(raw),'decoded_sha256':sha(b''.join(group))})
     lines += [f'#define PROP_FOUNTAIN_FRAMES {len(frames)}',f'#define PROP_FOUNTAIN_FRAME_LAST {base+len(frames)-1}','']

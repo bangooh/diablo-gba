@@ -105,7 +105,17 @@ _Static_assert(DUNGEON_LAYOUT_OFFSET+MAP_W*MAP_H*2+13*2048<=120000,"actor cache 
  * range126400..150975 is no longer needed; PROP_LOOKUP remains above. */
 _Static_assert(GAME_ROOMS_LIVE_OFFSET+GAME_ROOMS_LIVE_BYTES<=sizeof(town_map),"room ID arena capacity");
 _Static_assert(128000+25600<=sizeof(town_map),"generation scratch capacity");
-static uint8_t prop_draw_frames[MAX_PROPS];
+/* Nine bits per cached atlas index, 511 marks an invalid frame. */
+_Static_assert(PROP_ATLAS_FRAMES<=511,"prop frame cache needs more index bits");
+static uint8_t prop_draw_frames[MAX_PROPS],prop_high[(MAX_PROPS+7)/8];
+static __attribute__((section(".text.ui"),noinline)) unsigned prop_cached(unsigned i){
+ return prop_draw_frames[i]|(((prop_high[i>>3]>>(i&7))&1u)<<8);
+}
+static __attribute__((section(".text.ui"),noinline)) void prop_cache(unsigned i,unsigned f){
+ unsigned bit=1u<<(i&7);
+ prop_draw_frames[i]=(uint8_t)f;
+ prop_high[i>>3]=(uint8_t)((prop_high[i>>3]&~bit)|((f&256)?bit:0));
+}
 static int highlighted_prop=-1;
 static int highlighted_drop=-1;
 typedef struct {int16_t x,y;uint8_t foot8,id;uint16_t frame;} FloorDraw;
@@ -668,7 +678,7 @@ static UI_FN void load_scene(void){
         unpack_to(asset_bg_palette,base_palette,ASSET_BG_PALETTE_BYTES);
         for(unsigned i=0;i<4;i++)DEATH_KEYS[i]=65535;
         FLOOR_EXTRA_ENABLED=0;
-        for(int i=0;i<MAX_PROPS;i++)prop_draw_frames[i]=255;
+        for(int i=0;i<MAX_PROPS;i++)prop_cache(i,511);
         for(int i=0;i<6400;i++)PROP_LOOKUP[i]=0;
         for(int i=0;i<MAX_PROPS;i++)if(game.props[i].kind)PROP_LOOKUP[game.props[i].y*80+game.props[i].x]=i+1;
         highlighted_prop=-1;
@@ -1118,7 +1128,7 @@ static void stream_dungeon(void){
                     int prop_y=dy-(int)height+64,prop_x=dx+16;
                     if(prop&&game.props[prop-1].kind==PROP_BURNING_CROSS){prop_x-=8;prop_y+=8;}
                     if(prop && prop_y>=0 && prop_y<64 && prop_x>=0 && prop_x<64){
-                        const uint8_t *pic=prop_tile(prop_draw_frames[prop-1],(unsigned)(prop_y>>3)*8+((unsigned)prop_x>>3));
+                        const uint8_t *pic=prop_tile(prop_cached(prop-1),(unsigned)(prop_y>>3)*8+((unsigned)prop_x>>3));
                         if(pic){
                          prop_composed=1;
                          if(highlighted_prop==(int)prop-1){for(unsigned i=0;i<64;i++)if(pic[i]){pixels[i]=prop_highlight[pic[i]];town_depth[slot][i]=(uint8_t)(foot-py);}}
@@ -2074,14 +2084,15 @@ THUMB_FN static UI_FN void prop_frames_prepare(void){
  };
  for(unsigned i=0;i<MAX_PROPS;i++)if(game.props[i].kind){
   const Prop *p=&game.props[i];unsigned key=p->x|((unsigned)p->y<<8)|((unsigned)p->kind<<16)|((unsigned)p->state<<24);
-  if(prop_draw_frames[i]!=255&&D_PROP_KEYS[i]==key&&!dynamic[p->kind])continue;
+  unsigned previous=prop_cached(i);
+  if(previous!=511&&D_PROP_KEYS[i]==key&&!dynamic[p->kind])continue;
   if(game_prop_is_door(p->kind)&&D_PROP_KEYS[i]!=key)closed_door_cull_valid=0;
   #if PERF_PROP_STAGGER || PERF_OFFSCREEN_PROPS
   /* Only decorative animation may wait. A state change is immediate.
    * Include the full 64px sprite, the cross offset and a tile of margin;
    * catch up to the authoritative clock before entering the streamed view. */
   unsigned decorative=game_prop_is_fountain(p->kind)||p->kind==PROP_THEME_CANDLE||p->kind==PROP_WATER_CANDLE||p->kind==PROP_SKEL_FIRE||p->kind==PROP_GOAT_SHRINE||p->kind==PROP_BRAZIER||p->kind==PROP_BURNING_CROSS;
-  if(decorative&&prop_draw_frames[i]!=255&&D_PROP_KEYS[i]==key){
+  if(decorative&&previous!=511&&D_PROP_KEYS[i]==key){
 #if PERF_OFFSCREEN_PROPS
    int px=DUNGEON_ORIGIN+((int)p->x-p->y)*16-32,py=72+(p->x+p->y)*8-64;
    if(p->kind==PROP_BURNING_CROSS){px+=8;py-=8;}
@@ -2093,7 +2104,7 @@ THUMB_FN static UI_FN void prop_frames_prepare(void){
   }
 #endif
   unsigned f=game_prop_frame(&game,i);D_PROP_KEYS[i]=key;
-  if(prop_draw_frames[i]!=f){prop_frame_changed(i,prop_draw_frames[i],f);prop_draw_frames[i]=(uint8_t)f;}
+  if(previous!=f){prop_frame_changed(i,previous,f);prop_cache(i,f);}
  }
 }
 #include "closed_door_monsters.inc"
@@ -2333,7 +2344,7 @@ static UI_FN void quest_redraw(void){
  for(unsigned i=0;i<MAX_PROPS;i++)if(game.props[i].kind)PROP_LOOKUP[game.props[i].y*80+game.props[i].x]=i+1;
  if(dungeon_level>4)fixed_world_walls_prepare();
  for(int i=0;i<WORLD_TILES;i++){terrain_invalidate(i);ring_y[i]=RING_INVALID;}
- for(int i=0;i<MAX_PROPS;i++)prop_draw_frames[i]=255;
+ for(int i=0;i<MAX_PROPS;i++)prop_cache(i,511);
 }
 static UI_FN void valor_refresh(unsigned old_stage){
  if(dungeon_level==7&&quest_progress.stage[8]){

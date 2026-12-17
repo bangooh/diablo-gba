@@ -18,8 +18,8 @@ from make_prop_dirty import damage_table
 ROOT = Path(__file__).resolve().parents[1]
 BASE_PIECES, BASE_MACROS = 226, 74
 SPECS = [('BRAZIER', 'L1Braz', 64, [1,5,9,13,17,21,25]),
-         ('SHRINE_L', 'LShrineG', 128, [1,4,7,11]),
-         ('SHRINE_R', 'RShrineG', 128, [1,4,7,11]),
+         ('SHRINE_L', 'LShrineG', 128, list(range(1,23))),
+         ('SHRINE_R', 'RShrineG', 128, list(range(1,23))),
          ('BOOKCASE', 'BCase', 96, [1,2,3,4])]
 
 def sha(data): return hashlib.sha256(data).hexdigest()
@@ -168,9 +168,9 @@ def build(root):
     def tiles(fs):return {b''.join(f[(ty+y)*64+tx:(ty+y)*64+tx+8] for y in range(8)) for f in fs for ty in range(0,64,8) for tx in range(0,64,8)}
     extra_tiles=len(tiles(frames)-tiles(existing));prop_bytes=extra_tiles*64+len(frames)*128
     terrain_bytes=len(art)-count+(len(pieces)-BASE_PIECES)*(80+40+2+1+1+1+1+1)+len(ids[BASE_MACROS:])*5
-    assert prop_bytes+terrain_bytes+7*7*16<=17*1024,(prop_bytes,terrain_bytes)
+    assert prop_bytes+terrain_bytes+7*7*16<=64*1024,(prop_bytes,terrain_bytes)
     rgbpal=[v*255//31 for c in palette for v in rgb(c)]
-    sheet=Image.new('RGB',(7*136,3*152),(20,20,23));pen=ImageDraw.Draw(sheet)
+    sheet=Image.new('RGB',(7*136,((len(frames)+6)//7)*152),(20,20,23));pen=ImageDraw.Draw(sheet)
     for i,frame in enumerate(frames):
         im=Image.frombytes('P',(64,64),frame);im.putpalette(rgbpal)
         x=(i%7)*136;y=(i//7)*152;sheet.paste(im.convert('RGB').resize((128,128),Image.Resampling.NEAREST),(x,y+20));pen.text((x+3,y+3),str(117+i),fill='white')

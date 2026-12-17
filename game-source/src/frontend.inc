@@ -173,7 +173,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) unsigned frontend_run(int 
    * or rotating selection marks. Timer0 runs at16384Hz in every frontend. */
   unsigned now=audio_game_clock();animation_time+=(uint16_t)(now-animation_clock);animation_clock=now;
   frontend_frame=animation_time/1646u;
-  if(mode!=7&&mode!=8&&mode!=10&&mode!=5)lz_block(asset_front_screens,(mode==2?0:15)+frontend_frame%15,town_map,sizeof(town_map));
+  if(mode!=7&&mode!=8&&mode!=10&&mode!=5)front_screen(mode!=2,frontend_frame%15,town_map);
   if(mode==7||mode==10){
    front_hero_screen(mode,choice,saved,saved_class,&saved_progress);
   }else if(mode==8){

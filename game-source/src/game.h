@@ -353,7 +353,7 @@ int game_shrine_chest_eligible(const Game *g,unsigned index);
 static inline int game_prop_is_shrine(unsigned kind){return kind==PROP_SHRINE_L||kind==PROP_SHRINE_R;}
 static inline int game_prop_is_bookcase(unsigned kind){return kind==PROP_BOOKCASE_L||kind==PROP_BOOKCASE_R;}
 extern volatile uint32_t hazard_audio_event;
-void game_hazard_sound(unsigned type); /* 0 trap, 1 exploding barrel, 2 fountain; cosmetic. */
+void game_hazard_sound(unsigned type); /* 0 trap, 1 exploding barrel, 2 fountain, 3 shrine, 4 goat, 5 cauldron; cosmetic. */
 void game_wall_traps_generate(Game *g,uint32_t seed);
 void game_wall_traps_step(Game *g);
 int game_wall_trap_linked(const Game *g,unsigned target);

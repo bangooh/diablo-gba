@@ -174,7 +174,7 @@ static void drop_at(Game *g,int x,int y,int kind) {
 uint32_t monster_history[MONSTER_HISTORY_TYPES];
 volatile uint32_t hazard_audio_event;
 void __attribute__((section(".text.ui"),target("thumb"),minsize)) game_hazard_sound(unsigned type){
- if(type<3)hazard_audio_event=((hazard_audio_event+256)&0xffffff00u)|type;
+ if(type<6)hazard_audio_event=((hazard_audio_event+256)&0xffffff00u)|type;
 }
 #include "../generated/monster_defs.inc"
 #include "monster_unique.inc"

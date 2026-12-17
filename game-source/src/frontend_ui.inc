@@ -1,5 +1,13 @@
 /* Stage81. Mode4 CPU rendering shared by the frontend and host previews. */
 #include "../generated/frontend_stage81.h"
+/* Two immutable row ranges bracket each independently compressed logo. */
+static UI_FN void front_screen(unsigned menu,unsigned frame,void *target){
+ uint8_t *dst=target;
+ unsigned base=menu?17:0,first=(menu?6:55)*240,last=(menu?64:136)*240;
+ lz_block(asset_front_screens,base,dst,first);
+ lz_block(asset_front_screens,base+1,dst+last,38400-last);
+ lz_block(asset_front_screens,base+2+frame,dst+first,last-first);
+}
 static UI_FN unsigned front_black(void){
  for(unsigned i=1;i<252;i++)if(!base_palette[i])return i;
  return 0;
@@ -42,7 +50,7 @@ static UI_FN void front_focus(int y,int left,int right){
 static UI_FN void front_mark(int y){front_focus(y-1,43,187);}
 static UI_FN void front_main_screen(unsigned choice){
  const char *items[]={"SINGLE PLAYER","MULTI PLAYER","CREDITS","EXIT DIABLO"};
- front_tiny(5,151,"V 0.9.7.9",253);
+ front_tiny(5,151,"V 0.9.7.10",253);
  for(unsigned i=0;i<4;i++)front_text(76+i*16,items[i],i==choice?254:253);
  front_mark(76+choice*16);
 }
@@ -55,7 +63,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) void front_hero_screen(uns
  if(*cached!=cls){lz_block(asset_hero_choices,cls,dst,38400);dma(dst+11520,dst+38400,26880);*cached=cls;}
  unsigned frame=frontend_frame%15;uint8_t *logo=dst+65280+frame*5760;
  if(!(*ready&(1u<<frame))){
-  lz_block(asset_front_screens,15+frame,dst,38400);
+  front_screen(1,frame,dst);
   for(unsigned y=0;y<48;y++)for(unsigned x=0;x<120;x++)logo[y*120+x]=dst[(y*4/3)*240+45+x*5/4];
   *ready|=1u<<frame;
  }

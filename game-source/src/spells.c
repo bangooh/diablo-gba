@@ -279,9 +279,13 @@ static int apply(Game *g,unsigned s,unsigned level){
  if(s==SPELL_TELEKINESIS){
   int drop=-1,dd=10000;for(unsigned i=0;i<MAX_DROPS;i++)if(g->drops[i].active){int dx=g->drops[i].x-g->x,dy=g->drops[i].y-g->y,d=dx*dx+dy*dy;if(abs_i(dx)<=8&&abs_i(dy)<=8&&d<dd&&line_clear(g,g->x,g->y,g->drops[i].x,g->drops[i].y)){drop=i;dd=d;}}
   if(drop>=0)return game_item_pickup(g,drop);
-  int best=-1,dist=10000;for(int i=0;i<MAX_PROPS;i++)if(game_prop_is_door(g->props[i].kind)||(!g->props[i].state&&g->props[i].kind&&(g->props[i].kind<PROP_DECOR_FIRST||game_prop_is_barrel(g->props[i].kind)||game_prop_is_shrine(g->props[i].kind)||game_prop_is_bookcase(g->props[i].kind)))){int dx=g->props[i].x-g->x,dy=g->props[i].y-g->y,d=dx*dx+dy*dy;
-   /* End cell may be a solid chest/door; check the preceding tile. */
-   if(abs_i(dx)<=8&&abs_i(dy)<=8&&d<dist&&line_clear(g,g->x,g->y,g->props[i].x-sign(dx),g->props[i].y-sign(dy))){best=i;dist=d;}}
+  int best=-1,dist=10000;for(int i=0;i<MAX_PROPS;i++)if(game_prop_is_door(g->props[i].kind)||(!g->props[i].state&&g->props[i].kind&&(g->props[i].kind<PROP_DECOR_FIRST||game_prop_is_barrel(g->props[i].kind)||game_prop_is_shrine(g->props[i].kind)||game_prop_is_fountain(g->props[i].kind)||g->props[i].kind==PROP_GOAT_SHRINE||g->props[i].kind==PROP_CAULDRON||game_prop_is_bookcase(g->props[i].kind)))){
+   int dx=g->props[i].x-g->x,dy=g->props[i].y-g->y;
+   /* Aim at the near edge of a 2x2 pool. Its own front cells would
+    * otherwise block the ray to the far corner. */
+   if(game_prop_is_large_fountain(g->props[i].kind)){dx-=dx>0;dy-=dy>0;}
+   int d=dx*dx+dy*dy;
+   if(abs_i(dx)<=8&&abs_i(dy)<=8&&d<dist&&line_clear(g,g->x,g->y,g->x+dx-sign(dx),g->y+dy-sign(dy))){best=i;dist=d;}}
   if(best>=0)return game_operate_prop(g,best);
   int t=game_ranged_target(g,0);if(t<0)return 0;Enemy *e=&g->enemies[t];int x=e->x+sign(e->x-g->x),y=e->y+sign(e->y-g->y);
   if(!free_tile(g,x,y))return 0;e->x=x;e->y=y;game_monster_telekinesis(g,t);return 1;

@@ -11,6 +11,17 @@ for name in ['title','mainmenu','logo','smlogo','focus42','selhero','heros','cre
  (src/(name+'.pcx')).write_bytes(read_mpq(a,'ui_art\\'+name+'.pcx'))
 a.file.close()
 def pack(name,frames):
+ if name=='front_screens':
+  # LZ10 can share the immutable rows around both animated logos.
+  parts=[]
+  for k,y,h in ((0,55,81),(15,6,58)):
+   a,b=240*y,240*(y+h)
+   prefix,suffix=frames[k][:a],frames[k][b:]
+   parts.extend((prefix,suffix))
+   for f in frames[k:k+15]:
+    assert len(f)==38400 and prefix+f[a:b]+suffix==f
+    parts.append(f[a:b])
+  frames=parts
  # Release screens use the byte-cost LZ10 parser, not the historical greedy one.
  with tempfile.TemporaryDirectory() as temp:
   lib=Path(temp)/'optimal.so'

@@ -39,7 +39,7 @@ static UI_FN void diag_prepare(void){
 static UI_FN void diag_peer(unsigned y){
  diag_text(8,y,link_diag.id?"CLIENT P":"HOST   P",1,0x7fff);diag_hex(44,y,link_diag.id+1,1);
  diag_text(60,y,"MASK",1,0x7fff);diag_hex(84,y,link_diag.members,2);
- diag_text(112,y,"PROTOCOL D108",1,0x7fff);
+ diag_text(112,y,"PROTOCOL D109",1,0x7fff);
 }
 static UI_FN void front_exit_notice(void);
 static UI_FN void link_diag_end_screen(unsigned saved,unsigned all_saved){

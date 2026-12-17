@@ -193,7 +193,7 @@ void game_props_step(Game *g){
   if(game_prop_is_flame(p->kind))continue;
   if(p->kind==PROP_BURNING_CROSS)environment_cross_tick(g,p);
   if(game_prop_is_wall_trap(p->kind)||p->state<2)continue;
-  unsigned duration=p->kind==PROP_LACHDANAN?PROP_LACHDANAN_DEATH_FRAMES*2:game_prop_is_shrine(p->kind)?12:p->kind==PROP_SARC?(PROP_SARC_FRAMES-1)*3:p->kind==PROP_EXPLOSIVE_BARREL?PROP_BARRELEX_FRAMES-1:PROP_BARREL_FRAMES-1;
+  unsigned duration=p->kind==PROP_LACHDANAN?PROP_LACHDANAN_DEATH_FRAMES*2:game_prop_is_shrine(p->kind)?10:p->kind==PROP_SARC?(PROP_SARC_FRAMES-1)*3:p->kind==PROP_EXPLOSIVE_BARREL?PROP_BARRELEX_FRAMES-1:PROP_BARREL_FRAMES-1;
   if(++p->state>=duration+2)p->state=1;
  }
 }
@@ -204,7 +204,7 @@ unsigned game_prop_frame(const Game *g,int i){
  if(p->kind==PROP_FLAME_LEVER)return PROP_FLAME_LEVER_BASE+(p->state?1:0);
  if(game_prop_is_flame(p->kind)){unsigned s=p->state;return PROP_FLAME_BASE+(s==0?0:s==1?10+g->ticks%10:s<=10?s-1:(15-s)*2);}
  if(game_prop_is_fountain(p->kind)){
-  unsigned phase=(g->ticks/4+(p->x+p->y)%5)%5;
+  unsigned phase=(g->ticks/2+(p->x+p->y)%10)%10;
   if(p->kind==PROP_BLOOD_FOUNTAIN)return PROP_BLOOD_FOUNTAIN_BASE+phase;
   if(p->kind==PROP_PURIFYING_FOUNTAIN)return PROP_PURIFYING_FOUNTAIN_BASE+phase;
   if(p->kind==PROP_MURKY_FOUNTAIN)return PROP_MURKY_FOUNTAIN_BASE+phase;
@@ -219,10 +219,16 @@ unsigned game_prop_frame(const Game *g,int i){
  if(p->kind==PROP_BURNING_CROSS)return PROP_BURNING_CROSS_BASE+(g->ticks/4+(p->x+p->y)%5)%5;
  if(p->kind==PROP_ARMOR_STAND)return PROP_LATE_ARMSTAND+(p->state?1:0);
  if(p->kind==PROP_WEAPON_RACK)return PROP_LATE_WEAPSTND+(p->state?1:0);
- if(p->kind==PROP_GOAT_SHRINE)return PROP_GOAT_SHRINE_BASE+(g->ticks/4+(p->x+p->y)%5)%5;
+ if(p->kind==PROP_GOAT_SHRINE)return PROP_GOAT_SHRINE_BASE+(g->ticks/2+(p->x+p->y)%10)%10;
  if(p->kind==PROP_CAULDRON)return PROP_CAULDRON_BASE+(p->state?1:0);
  if(p->kind==PROP_BRAZIER)return PROP_BRAZIER_BASE+(g->ticks%PROP_BRAZIER_NATIVE_TICKS)/4;
- if(game_prop_is_shrine(p->kind))return (p->kind==PROP_SHRINE_L?PROP_SHRINE_L_BASE:PROP_SHRINE_R_BASE)+(p->state==0?0:p->state==1?3:(p->state-2)/4);
+ if(game_prop_is_shrine(p->kind)){
+  /* Keep appearance stable through a save and independent of the effect roll. */
+  unsigned base=p->kind==PROP_SHRINE_L?PROP_SHRINE_L_BASE:PROP_SHRINE_R_BASE;
+  unsigned variant=item_seed(environment_seed(g,i)^0xb7211a31u)&1;
+  unsigned frame=!p->state?0:p->state==1||p->state>11?10:p->state-1;
+  return base+variant*11+frame;
+ }
  /* Retail shelves start at frames3/4 and subtract2 when searched. */
  if(game_prop_is_bookcase(p->kind))return PROP_BOOKCASE_BASE+p->kind-PROP_BOOKCASE_L+(p->state?0:2);
  if(game_prop_is_wall_trap(p->kind))return game_wall_trap_frame(p->kind);

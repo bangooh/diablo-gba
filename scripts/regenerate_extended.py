@@ -115,6 +115,7 @@ run('gold-audio-final',game/'tools/pack_audio134.py',mpq)
 # The original-rate fallbacks must retain Stage 66 durations and item IDs.
 tool('pack_audio_gains')
 tool('pack_audio_hq',mpq)
+tool('pack_shrine_audio',mpq)
 run('cow-audio-final',game/'tools/pack_entry_cows.py',mpq)
 tool('pack_ending_video','--smk',game/'source_assets/ending/DiabVic1.smk')
 tool('pack_ending_common')

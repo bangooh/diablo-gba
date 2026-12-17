@@ -1,4 +1,4 @@
-# Diablo GBA — source distribution (0.9.7.9)
+# Diablo GBA — source distribution (0.9.7.10)
 
 ## Introduction
 
@@ -16,6 +16,15 @@ Game artwork, sound, music, videos, ROMs and save fixtures are not included.
 Repository: https://github.com/bangooh/diablo-gba
 
 ## Version history
+
+### 0.9.7.10
+
+**Shrines and fountains**
+
+- Restored shrine and fountain animations and interaction sounds. Hell floors 13–15 can now generate cauldrons outside theme rooms.
+- Extended Telekinesis to all four fountain types, goat shrines and cauldrons. Murky Pool now accounts for spell duration.
+- Saves retain their format. Existing floors keep their layout. All link players must use protocol D109.
+- Use [full asset generation](docs/BUILDING.md#complete-mpq-generation) for this version. The multiplayer S02 E01 save error remains under investigation.
 
 ### 0.9.7.9
 

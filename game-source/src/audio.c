@@ -32,6 +32,7 @@
 #include "../generated/item_grab_audio.h"
 #include "../generated/ui_audio.h"
 #include "../generated/container_audio.h"
+#include "../generated/shrine_audio.h"
 #include "../generated/music_regions_packed.h"
 #ifndef R16
 #define R16(a) (*(volatile uint16_t *)(a))
@@ -55,13 +56,13 @@ static const Sample ending_music[]={
  {asset_audio_ending_common,ENDING_AUDIO_COMMON_OUTPUT_SAMPLES}
 };
 static volatile struct {int16_t predictor;uint8_t index,cow_reply;} ending_decoder;
-static const Sample effects[]={AUDIO_EFFECT_SAMPLES,HERO_DEATH_AUDIO_SAMPLES,ITEM_GRAB_AUDIO_SAMPLE,UI_AUDIO_SAMPLES,CONTAINER_AUDIO_SAMPLES};
+static const Sample effects[]={AUDIO_EFFECT_SAMPLES,HERO_DEATH_AUDIO_SAMPLES,ITEM_GRAB_AUDIO_SAMPLE,UI_AUDIO_SAMPLES,CONTAINER_AUDIO_SAMPLES,SHRINE_AUDIO_SAMPLES};
 enum { ITEM_GRAB_EFFECT=AUDIO_EFFECT_COUNT+3, UI_EFFECT_BASE=AUDIO_EFFECT_COUNT+4,
        CONTAINER_EFFECT_BASE=UI_EFFECT_BASE+2 };
 enum { BOSS_INTRO_EFFECT_BASE=47+MONSTER_AUDIO_COUNT+ITEM_AUDIO_EXTRA_COUNT+HAZARD_AUDIO_COUNT,
        HERO_ERROR_EFFECT_BASE=BOSS_INTRO_EFFECT_BASE+BOSS_INTRO_AUDIO_COUNT,
        FOUNTAIN_EFFECT=HERO_ERROR_EFFECT_BASE+HERO_ERROR_AUDIO_COUNT };
-_Static_assert(FOUNTAIN_EFFECT==175&&sizeof(effects)/sizeof(effects[0])==CONTAINER_EFFECT_BASE+CONTAINER_AUDIO_COUNT,"stable original IDs; new effects append");
+_Static_assert(FOUNTAIN_EFFECT==175&&sizeof(effects)/sizeof(effects[0])==CONTAINER_EFFECT_BASE+CONTAINER_AUDIO_COUNT+3,"stable original IDs; new effects append");
 _Static_assert(CONTAINER_AUDIO_RATE==AUDIO_SAMPLE_RATE,"container sample rate");
 _Static_assert(BOSS_INTRO_AUDIO_COUNT==BOSS_INTRO_COUNT,"boss gameplay and audio IDs must agree");
 unsigned audio_music_enabled=1,audio_effects_enabled=1;
@@ -595,7 +596,7 @@ void audio_spell(unsigned spell){
 }
 
 void audio_quest_complete(void){audio_effect(46+MONSTER_AUDIO_COUNT+ITEM_AUDIO_EXTRA_COUNT,6);}
-void audio_hazard(unsigned type){if(type==2)audio_effect(FOUNTAIN_EFFECT,4);else if(type<HAZARD_AUDIO_COUNT)audio_effect(47+MONSTER_AUDIO_COUNT+ITEM_AUDIO_EXTRA_COUNT+type,4);}
+void audio_hazard(unsigned type){if(type>=3&&type<6)audio_effect(CONTAINER_EFFECT_BASE+CONTAINER_AUDIO_COUNT+type-3,5);else if(type==2)audio_effect(FOUNTAIN_EFFECT,4);else if(type<HAZARD_AUDIO_COUNT)audio_effect(47+MONSTER_AUDIO_COUNT+ITEM_AUDIO_EXTRA_COUNT+type,4);}
 
 /* Original town click sequence: fourth moo differs, then class replies cycle. */
 void audio_cow(unsigned cls){

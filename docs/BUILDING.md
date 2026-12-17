@@ -33,41 +33,11 @@ If an already completed stage changed, use a new output directory. Later stages
 can overwrite earlier outputs, so bypassing that guard is unsafe. Immutable
 checkpoints preserve original background, audio, floor and monster inputs.
 
-## Reusing prepared 0.9.7.9 assets
+## Upgrading to 0.9.7.10
 
-Use a private copy of the completed extended project **before** the separate
-[actor repair](performance/opaque-zero-audit-0979.md). Keep its original WAVs,
-MPQ inputs and generated data. Replace src, tools and link.ld with this
-revision. Do not start from a previously repaired or compacted project.
-Run from the repository root with absolute paths.
-
-```sh
-set -e
-project=/private/prepared/game-source
-mpq=/private/DIABDAT.MPQ
-cp -R game-source/src game-source/tools game-source/link.ld "$project/"
-(
-  cd "$project"
-  python tools/pack_npc_greetings.py --mpq "$mpq"
-  python tools/pack_audio_stage66.py --mpq "$mpq"
-  python tools/pack_music_regions_stage71.py
-  python tools/pack_music_delta.py
-  python tools/pack_audio134.py "$mpq"
-  python tools/pack_audio_gains.py
-  python tools/pack_audio_hq.py "$mpq"
-  python tools/pack_entry_cows.py "$mpq"
-  python tools/pack_asset_sizes.py
-)
-python scripts/build_wounded.py --project "$project" --mpq "$mpq" \
-  --zig /path/to/zig --output /private/new-variants
-```
-
-The output directory must be new. Use a new destination for a retry after
-a failed build. The two ROMs are under `rom/` and `ez4/` inside that directory.
-Compare `rom-sha256.json` with [the reference builds](BUILD-0.9.7.9.json).
-The final packing pass checks 60,432 decoded frames. Each link checks the
-Wound01 payload, voice table entry and effect guards. EZ4 keeps bank switching
-in internal RAM and moves the indexed lookup wrapper to ROM.
+Run complete generation in a new directory. The 0.9.7.9 prepared-asset
+shortcut skips the new front screen, environment and shrine sound data.
+The [0.9.7.9 hashes](BUILD-0.9.7.9.json) only apply to that earlier build.
 
 ## Asset-free checks
 

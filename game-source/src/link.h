@@ -2,8 +2,8 @@
 #define LINK_H
 #include <stdint.h>
 /* v110 lobby protocol. A starts the separate co-op session/character import. */
-/* Stage38 changes melee target decisions; reject mixed-version lockstep. */
-enum { LINK_WORDS=10, LINK_MAGIC=0xd094, LINK_VERSION=0xd108, LINK_SYNC=0xf094, LINK_INPUT=1, LINK_STATE=2, LINK_TIMEOUT=120 };
+/* D109 changes cauldron generation and Telekinesis targets; reject mixed-version lockstep. */
+enum { LINK_WORDS=10, LINK_MAGIC=0xd094, LINK_VERSION=0xd109, LINK_SYNC=0xf094, LINK_INPUT=1, LINK_STATE=2, LINK_TIMEOUT=120 };
 typedef struct {
  uint16_t window[4][LINK_WORDS],tx[LINK_WORDS];
  uint16_t sequence,received[4],keys,remote_keys[4],scene,positions[4],facing[4];

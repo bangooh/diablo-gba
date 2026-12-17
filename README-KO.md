@@ -1,4 +1,4 @@
-# Diablo GBA 0.9.7.9 source distribution — English / Korean
+# Diablo GBA 0.9.7.10 source distribution — English / Korean
 
 ## English
 
@@ -18,6 +18,15 @@ are not included. The 7×7 font is stored in 8×8 cells. Existing font attributi
 notices are preserved.
 
 ### Version history
+
+#### 0.9.7.10
+
+**Shrines and fountains**
+
+- Restored shrine and fountain animations and interaction sounds. Hell floors 13–15 can now generate cauldrons outside theme rooms.
+- Extended Telekinesis to all four fountain types, goat shrines and cauldrons. Murky Pool now accounts for spell duration.
+- Saves retain their format. Existing floors keep their layout. All link players must use protocol D109.
+- Use [full asset generation](docs/BUILDING.md#complete-mpq-generation) for this version. The multiplayer S02 E01 save error remains under investigation.
 
 #### 0.9.7.9
 
@@ -211,6 +220,15 @@ DevilutionX와 team Mupung에 특별히 감사드립니다.
 7×7 폰트는 8×8 셀에 저장됩니다. 폰트의 기존 출처 고지는 유지합니다.
 
 ### 버전별 변경 내용
+
+#### 0.9.7.10
+
+**성소와 우물**
+
+- 성소와 우물의 애니메이션과 작동음을 복원했습니다. 지옥 13~15층에서는 테마 방 밖에도 가마솥이 생성될 수 있습니다.
+- 염력으로 우물 4종, 염소 성소, 가마솥을 사용할 수 있습니다. Murky Pool 효과에 주문 지속시간을 반영했습니다.
+- 저장 형식과 이미 저장된 층의 배치는 유지됩니다. 링크 플레이 참가자는 모두 D109 버전을 사용해야 합니다.
+- [에셋 전체 생성](docs/BUILDING.md#complete-mpq-generation)이 필요합니다. 멀티플레이 저장 오류 S02 E01은 조사 중입니다.
 
 #### 0.9.7.9
 

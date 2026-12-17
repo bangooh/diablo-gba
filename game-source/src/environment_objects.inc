@@ -186,7 +186,7 @@ int game_environment_use(Game *g,int i){
  Prop *p=&g->props[i];uint32_t seed=environment_seed(g,(unsigned)i);unsigned notice;
  if(environment_is_shrine(p->kind)){
   unsigned type=game_shrine_type(g,(unsigned)i);if(!shrine_apply(g,(unsigned)i,type,seed))return 0;
-  notice=ENV_NOTICE_FIRST+type;
+  game_hazard_sound(3);notice=ENV_NOTICE_FIRST+type;
  }else if(p->kind==PROP_BOOKCASE_L||p->kind==PROP_BOOKCASE_R){
   Item book=item_create(ITEM_BOOK_FIRE,seed);book.flags=(uint8_t)game_spell_book(seed,game_dungeon_depth());
   if(!environment_rewards(g,(unsigned)i,&book,1))return 0;notice=GAME_BOOK_NOTICE_BASE+item_spell(&book);
