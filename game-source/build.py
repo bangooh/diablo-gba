@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile Diablo GBA 0.9.7.10 with the archived production build recipe.
+"""Compile Diablo GBA 0.9.7.11 with the archived production build recipe.
 
 Never runs asset packers or writes production src/, generated/, or build/.
 Unchanged generated inputs are read directly, and assets.s is emitted privately.
@@ -24,6 +24,7 @@ PROJECT = Path(__file__).resolve().parent
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--zig', required=True)
+    parser.add_argument('--variant', choices=('standard', 'ez4'), default='standard')
     parser.add_argument('--output', type=Path, default=PROJECT/'build')
     parser.add_argument('--source-root', type=Path, default=PROJECT)
     parser.add_argument('--objects-only', action='store_true', help='Compile references for actor packing before linking')
@@ -50,12 +51,37 @@ def main():
     env = os.environ.copy()
     env['ZIG_GLOBAL_CACHE_DIR'] = str(output / 'zig-global-cache')
     env['ZIG_LOCAL_CACHE_DIR'] = str(output / 'zig-local-cache')
+    # Both cartridges carry the same FLASH1M size marker. Only Standard uses DRED06.
+    dred = opts.variant == 'standard'
+    if ('#include "ez4_sram.h"' in (source / 'src/flash.c').read_text()) == dred:
+        parser.error('Flash source does not match the requested cartridge variant')
+    if dred:
+        flags.append('-DDRED06')
     commands = []
 
     def compile_source(name):
         obj = output / (Path(name).stem + '.o')
         if opts.reuse_objects and name not in opts.recompile:
             shutil.copy2(opts.reuse_objects / obj.name, obj)
+            return obj
+        if name == 'flash.c' and dred:
+            driver = source / 'src/dred06'
+            common = ['arm-none-eabi-gcc', '-mthumb', '-mcpu=arm7tdmi', '-ffreestanding',
+                      '-fno-builtin', '-fno-strict-aliasing', '-fno-unwind-tables',
+                      '-fomit-frame-pointer', '-fstack-usage', '-Os', '-Wall', '-Wextra', '-Werror']
+            archive_flags = ['-fno-tree-forwprop', '-fno-inline', '-fno-tree-dominator-opts',
+                             '-fno-guess-branch-probability', '-fno-move-loop-invariants',
+                             '-fno-tree-loop-optimize']
+            for unit in ('ram.S', 'transport.c', 'archive.c'):
+                extra = archive_flags if unit == 'archive.c' else []
+                command = [*common, *extra, '-c', str(driver / unit),
+                           '-o', str(output / ('red-' + Path(unit).stem + '.o'))]
+                commands.append(command)
+                subprocess.run(command, check=True, env=env)
+            command = ['arm-none-eabi-ld', '-r', '-T', str(driver / 'driver.ld'), '-o', str(obj),
+                       *(str(output / ('red-' + unit + '.o')) for unit in ('archive', 'transport', 'ram'))]
+            commands.append(command)
+            subprocess.run(command, check=True, env=env)
             return obj
         source_flags=flags
         thumb=None

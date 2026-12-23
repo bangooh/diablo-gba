@@ -47,4 +47,4 @@ if a.variant == 'ez4':
     text = text.replace(declaration, rom_attribute + declaration)
 header.write_text(text)
 subprocess.run([sys.executable, str(ROOT / 'game-source/build.py'), '--zig', str(a.zig.resolve()),
-                '--source-root', str(staging), '--output', str(output)], check=True)
+                '--variant', a.variant, '--source-root', str(staging), '--output', str(output)], check=True)

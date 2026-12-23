@@ -4,6 +4,9 @@
 
 The tested environment is Linux x86-64, Python 3.12, GCC/G++, ffmpeg and
 Zig **0.13.0**. Install Python dependencies from `requirements-assets.txt`.
+For Standard, add `arm-none-eabi-gcc` and `arm-none-eabi-ld` to PATH.
+The DRED06 save driver was tested with GCC 14.2.1 and GNU ld 2.44.
+EZ4 uses its separate SRAM implementation. The complete build produces both.
 Zig 0.14.1 is not a substitute: it exceeded this project's IWRAM budget.
 
 ```sh
@@ -16,7 +19,9 @@ Run from the repository root. The output directory must be new and outside this
 source tree. It will contain extracted game assets and must remain private.
 Earlier releases tested the two archives listed under MPQ checksums below.
 With Zig, the extended stage compiles object files first, repairs actor
-coverage, compacts the frame pools, then links both variants. This avoids
+coverage, compacts the frame pools, restores opaque monster pixels from
+the original CL2 streams and checks the SPR4 decoder before linking both
+variants. The per-clip report is in `variants/living-monsters.json`. This avoids
 linking oversized intermediate assets. Allow several GB of private space.
 The final ROMs and ELF files are in `variants/rom/` (Standard) and
 `variants/ez4/` (EZ4). The complete generation report records both hashes.
@@ -33,9 +38,11 @@ If an already completed stage changed, use a new output directory. Later stages
 can overwrite earlier outputs, so bypassing that guard is unsafe. Immutable
 checkpoints preserve original background, audio, floor and monster inputs.
 
-## Upgrading to 0.9.7.10
+## Upgrading to 0.9.7.11
 
-Run complete generation in a new directory. The 0.9.7.9 prepared-asset
+Run complete generation in a new directory. Older generated files lack the
+updated death palettes, floor mask indices and SPR4 clips. Both variants
+need the updated graphics. The 0.9.7.9 prepared-asset
 shortcut skips the new front screen, environment and shrine sound data.
 The [0.9.7.9 hashes](BUILD-0.9.7.9.json) only apply to that earlier build.
 
@@ -52,7 +59,7 @@ Use WSL2 Ubuntu 24.04 and run all generation commands inside its Linux shell:
 
 ```sh
 sudo apt update
-sudo apt install build-essential ffmpeg python3-venv
+sudo apt install build-essential ffmpeg python3-venv gcc-arm-none-eabi binutils-arm-none-eabi
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements-assets.txt

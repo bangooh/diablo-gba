@@ -46,6 +46,38 @@ static void decode(unsigned iteration){
  assert(!actor_frame_with_tiles(data,0,decoded,2048,0,0,0,masks));
  assert(masks[0]==123&&masks[1]==456&&!memcmp(decoded,expected,sizeof expected));
 }
+static void decode_pairs(unsigned iteration){
+ uint32_t clip[7+16+512]={0x34525053,1,0,16},decoded[512],expected[512]={0};
+ uint32_t masks[2],original[2];
+ uint8_t *flags=(uint8_t*)(clip+7);
+ unsigned count=0;
+ for(unsigned tile=0;tile<64;tile++){
+  unsigned bits=iteration==0?0:iteration==1?15:number()&15;
+  if(!bits)continue;
+  clip[5+tile/32]|=1u<<(tile%32);
+  flags[count++]=(uint8_t)bits;
+ }
+ unsigned n=(count+3)/4,j=0;
+ for(unsigned tile=0;tile<64;tile++)if((clip[5+tile/32]>>(tile%32))&1){
+  unsigned bits=flags[j++];
+  for(unsigned row=0;row<8;row++)if(bits&(1u<<(row/2)))
+   clip[7+n++]=expected[tile*8+row]=number();
+ }
+ clip[4]=n*4;clip[2]=28+clip[4];
+ const uint8_t *data=(const uint8_t*)clip;
+ memset(decoded,0xff,sizeof decoded);
+ assert(actor_frame_tiles(data,0,original));
+ assert(actor_frame_with_tiles(data,0,decoded,2048,0,0,0,masks)==2048);
+ assert(!memcmp(original,masks,sizeof masks)&&!memcmp(masks,clip+5,sizeof masks));
+ assert(!memcmp(decoded,expected,sizeof expected));
+ assert(!actor_frame_tiles(data,1,original));
+ assert(!actor_frame_with_tiles(data,0,decoded,2047,0,0,0,masks));
+ if(count&&(iteration&1))flags[0]|=0x10;else clip[2]--;
+ masks[0]=123;masks[1]=456;
+ assert(!actor_frame_tiles(data,0,original));
+ assert(!actor_frame_with_tiles(data,0,decoded,2048,0,0,0,masks));
+ assert(masks[0]==123&&masks[1]==456&&!memcmp(decoded,expected,sizeof expected));
+}
 static void mask(unsigned n){
  int left=(int)(number()%2048)-500,top=(int)(number()%2048)-500;
  if(n&2)left&=~7;
@@ -86,8 +118,9 @@ static void mask(unsigned n){
 int main(void){
  for(unsigned n=0;n<4096;n++)decode(n);
  for(unsigned n=0;n<65536;n++)mask(n);
+ for(unsigned n=0;n<4096;n++)decode_pairs(n);
  assert(fast>1000);printf("Aligned mask fast paths: %u. ",fast);
- puts("Actor tiles: 4096 sparse frames + 4096 corrupt records, 65536 packed mask cases PASS");
+ puts("Actor tiles: 4096 SPR2 and 4096 SPR4 frames + 8192 corrupt records, 65536 packed mask cases PASS");
 }
 '''
 with tempfile.TemporaryDirectory() as tmp:

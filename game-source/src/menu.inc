@@ -199,6 +199,11 @@ static UI_FN int save_restore(Game *g){
  g->x=save_buffer.location.x;g->y=save_buffer.location.y;g->area=save_buffer.location.area;g->facing=save_buffer.location.facing;g->target=g->swing_target=-1;g->move_wait=g->attack_wait=g->hit_flash=0;g->attack_queued=0;g->attack_duration=0;g->reaction_duration=g->reaction_block=0;
  game_apply_character(g,&save_buffer.hero);game_quest_town(g);for(unsigned i=0;i<MONSTER_HISTORY_TYPES;i++)monster_history[i]=saved_history(i);game_unique_restore(g);game_finale_restore(g);return 1;
 }
+#ifdef DRED06
+_Static_assert(SAVE_BYTES==65448 && SAVE_VERSION==131u && SAVE_FLOORS==20 &&
+ sizeof(SaveMeta)==2088 && sizeof(FloorState)==3168 &&
+ __builtin_offsetof(SaveMeta,generated)==0x374, "update DRED06 live sector layout");
+#endif
 /* One commit may contain the outgoing floor and the destination floor. */
 static UI_FN int archive_write(unsigned outgoing,unsigned destination,int reset){
  /* Guard every writer, including region changes, before erasing a bank. */
@@ -211,14 +216,15 @@ static UI_FN int archive_write(unsigned outgoing,unsigned destination,int reset)
  return flash_save_patch(SAVE_BYTES,SAVE_VERSION,p,n,reset);
 }
 static UI_FN int save_write(unsigned animation){
- if(!save_read())return 0;
+ if(!save_read()){flash_status=928;return 0;}
  unsigned floor=game.area?0:dungeon_level;
- if(floor){if(!floor_capture(&save_buffer.floor,&game))return 0;save_buffer.generated|=1u<<(floor-1);}
+ if(floor){if(!floor_capture(&save_buffer.floor,&game)){flash_status=932;return 0;}save_buffer.generated|=1u<<(floor-1);}
  save_location(&game);save_metadata();game_get_character(&game,&save_buffer.hero);
  save_buffer.player=motion[0];save_buffer.gamma=2;save_buffer.animation=animation;
  if(game.won&&save_buffer.hero.hp<=0)save_buffer.hero.hp=game_character_max_hp(&save_buffer.hero);
  audio_stop();
  save_buffer.metadata_reserved=coop_campaign_epoch+1;
+ flash_status=936;
  int ok=archive_write(0,floor,0);if(ok)coop_campaign_epoch=save_buffer.metadata_reserved;audio_start(audio_region_track(game.area,game_dungeon_depth()));return ok;
 }
 static UI_FN void save_player_position(int px,int py,unsigned area,unsigned facing){

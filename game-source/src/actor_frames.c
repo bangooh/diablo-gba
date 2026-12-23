@@ -26,9 +26,64 @@ THUMB_FN static ROM_FN const uint32_t *raw_tile_record(const uint8_t *clip,unsig
  if(bytes!=tiles*32)return 0;
  return record;
 }
+/* SPR4 stores the same 4bpp tiles as SPR2. For each populated tile a
+ * byte selects its four pairs of rows, followed by zero padding to a
+ * word boundary and the selected pairs in scan order. No runtime mask
+ * buffer or extra VRAM tiles. Validate the entire record before use. */
+#define ROW_PAIR_MAGIC 0x34525053u
+THUMB_FN static ROM_FN const uint32_t *pair_record(const uint8_t *clip,unsigned index){
+ if((uintptr_t)clip&3)return 0;
+ unsigned count=lz_word(clip+4),limit=lz_word(clip+8);
+ if(limit<12||limit>32u*1024*1024||!count||count>(limit-12)/4||index>=count)return 0;
+ unsigned offset=lz_word(clip+12+index*4);
+ if((offset&3)||offset<12+count*4||offset>limit-12)return 0;
+ const uint32_t *r=(const uint32_t *)(clip+offset);
+ unsigned n=actor_tile_count(r[1])+actor_tile_count(r[2]),words=(n+3)>>2;
+ if(r[0]>limit-offset-12||r[0]<words*4)return 0;
+ unsigned pairs=0;
+ for(unsigned i=0;i<words;i++){
+  unsigned flags=r[3+i];
+  if(flags&0xf0f0f0f0u)return 0;
+  if(i+1==words&&(n&3)&&(flags>>((n&3)*8)))return 0;
+  pairs+=actor_tile_count(flags);
+ }
+ if(r[0]!=words*4+pairs*8)return 0;
+ return r;
+}
+THUMB_FN static ROM_FN unsigned pair_frame(const uint8_t *clip,unsigned index,void *destination,unsigned capacity,uint32_t tiles[2]){
+ if(capacity<2048||((uintptr_t)destination&3))return 0;
+ const uint32_t *r=pair_record(clip,index);
+ if(!r)return 0;
+ unsigned low=r[1],high=r[2],n=actor_tile_count(low)+actor_tile_count(high);
+ if(tiles){tiles[0]=low;tiles[1]=high;}
+ const uint8_t *flags=(const uint8_t *)(r+3);
+ const uint32_t *src=r+3+((n+3)>>2);
+ uint32_t *dst=destination;
+ for(unsigned half=0;half<2;half++){
+  unsigned mask=half?high:low;
+  for(unsigned tile=0;tile<32;tile++,mask>>=1,dst+=8){
+   if(!(mask&1)){dst[0]=dst[1]=dst[2]=dst[3]=dst[4]=dst[5]=dst[6]=dst[7]=0;continue;}
+   unsigned f=*flags++;
+   if(f==15){
+    dst[0]=src[0];dst[1]=src[1];dst[2]=src[2];dst[3]=src[3];
+    dst[4]=src[4];dst[5]=src[5];dst[6]=src[6];dst[7]=src[7];src+=8;
+    continue;
+   }
+   #define READ_PAIR(bit,offset) do{ \
+    if(f&(bit)){dst[offset]=src[0];dst[(offset)+1]=src[1];src+=2;} \
+    else dst[offset]=dst[(offset)+1]=0; \
+   }while(0)
+   READ_PAIR(1,0); READ_PAIR(2,2); READ_PAIR(4,4); READ_PAIR(8,6);
+   #undef READ_PAIR
+  }
+ }
+ return 2048;
+}
 ROM_FN unsigned actor_frame_tiles(const uint8_t *clip,unsigned index,uint32_t tiles[2]){
- if(lz_word(clip)!=RAW_TILE_MAGIC)return 0;
- const uint32_t *record=raw_tile_record(clip,index);if(!record)return 0;
+ unsigned magic=lz_word(clip);
+ const uint32_t *record=magic==ROW_PAIR_MAGIC?pair_record(clip,index):
+      magic==RAW_TILE_MAGIC?raw_tile_record(clip,index):0;
+ if(!record)return 0;
  tiles[0]=record[1];tiles[1]=record[2];return 1;
 }
 THUMB_FN static ROM_FN unsigned raw_tile_frame(const uint8_t *clip,unsigned index,void *destination,unsigned capacity,uint32_t tiles[2]){
@@ -75,6 +130,7 @@ static __attribute__((noinline)) unsigned xor_nibbles(const uint8_t *data,unsign
 THUMB_FN ROM_FN unsigned actor_frame_with_tiles(const uint8_t *clip,unsigned index,void *destination,unsigned capacity,
                             void *scratch,const uint8_t *pool,const uint8_t *external_pool,uint32_t tiles[2]){
  unsigned magic=lz_word(clip);
+ if(magic==ROW_PAIR_MAGIC)return pair_frame(clip,index,destination,capacity,tiles);
  if(magic==RAW_TILE_MAGIC)return raw_tile_frame(clip,index,destination,capacity,tiles);
  if(magic!=CLIP_MAGIC&&magic!=0x33525053u)return lz_block(clip,index,destination,capacity);
  if(capacity<2048||index>=lz_word(clip+4)||!pool||!scratch||scratch==destination)return 0;

@@ -807,7 +807,7 @@ static UI_FN void floor_invalidate(const FloorDraw *d){
  unsigned exact=d->frame<FLOOR_ITEM_BASE&&!((d->x|d->y)&7);
  int origin_x=render_tile(d->x),origin_y=render_tile(d->y);
   for(int ty=render_tile(top);ty<=render_tile(bottom);ty++)for(int tx=render_tile(left);tx<=render_tile(right);tx++){
-  if(exact&&!(floor_tile_masks[d->frame][ty-origin_y]&(1u<<(tx-origin_x))))continue;
+  if(exact&&!(floor_tile_masks[floor_mask_index[d->frame]][ty-origin_y]&(1u<<(tx-origin_x))))continue;
   int slot=render_slot(tx,ty);
   if(ring_x[slot]==tx&&ring_y[slot]==ty){
    /* Settled remains/loot are baked into the unshaded tile. Remove the old
@@ -868,7 +868,7 @@ THUMB_FN static UI_FN void floor_coverage(void){
    int col=render_tile(d->x)-sx,row=render_tile(d->y)-sy;
    if(col<=-8||col>30)continue;
    for(unsigned y=0;y<8;y++)if(row+(int)y>=0&&row+(int)y<=20){
-    unsigned bits=floor_tile_masks[d->frame][y],mask=col<0?bits>>-col:bits<<col;
+    unsigned bits=floor_tile_masks[floor_mask_index[d->frame]][y],mask=col<0?bits>>-col:bits<<col;
     mask&=0x7fffffffu;FLOOR_COVERAGE[row+y]|=mask;
     if(d->frame>=MONSTER_CORPSE_TYPES*8)FLOOR_ANIMATED[row+y]|=mask;
    }
@@ -953,7 +953,7 @@ THUMB_FN static UI_FN void floor_overlay(int px,int py,int slot,uint8_t *pixels)
  for(unsigned i=0;i<floor_count[floor_list];i++){
   const FloorDraw *d=&list[i];int x=px-d->x,y=py-d->y;
   if(x<=-8||x>=64||y<=-8||y>=64)continue;
-  if(d->frame<FLOOR_ITEM_BASE&&!((x|y)&7)&&!(floor_tile_masks[d->frame][y/8]&(1u<<(x/8))))continue;
+  if(d->frame<FLOOR_ITEM_BASE&&!((x|y)&7)&&!(floor_tile_masks[floor_mask_index[d->frame]][y/8]&(1u<<(x/8))))continue;
   if(d->frame>=FLOOR_ITEM_BASE&&(x<=8||x>=48||y<48))continue;
   const uint8_t *picture=asset_floor_decals+offsets[d->frame];
   int top=picture[0]-y,bottom=picture[0]+picture[1]-y;

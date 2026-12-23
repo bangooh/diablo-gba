@@ -49,13 +49,25 @@ with tempfile.TemporaryDirectory(prefix='floor-tile-masks-') as td:
     masks = subprocess.check_output([str(td/'generate'),str(args.input),str(item_base)])
 assert len(masks)==item_base*8
 header = '#pragma once\n#include <stdint.h>\n/* Exact opaque 8x8 blocks; generated from floor_decals.rle. */\n'
-header += 'static const uint8_t floor_tile_masks[][8]={\n'
-header += ''.join(' {'+','.join(str(x) for x in masks[f*8:f*8+8])+'},\n' for f in range(item_base))
-header += '};\n_Static_assert(sizeof(floor_tile_masks)/8==FLOOR_ITEM_BASE,"floor tile mask asset count");\n'
+# Most translations and many directions share the same opaque 8x8 footprint.
+# Keep random frame lookup and verify all rows against the production decoder.
+unique = {}
+ids = []
+for f in range(item_base):
+    row=masks[f*8:f*8+8]
+    ids.append(unique.setdefault(row,len(unique)))
+assert len(unique)<=65536
+rows=list(unique)
+assert b''.join(rows[i] for i in ids)==masks
+header += 'static const uint16_t floor_mask_index[]={\n'
+header += ''.join(' '+','.join(map(str,ids[i:i+24]))+',\n' for i in range(0,len(ids),24))
+header += '};\nstatic const uint8_t floor_tile_masks[][8]={\n'
+header += ''.join(' {'+','.join(map(str,row))+'},\n' for row in rows)
+header += '};\n_Static_assert(sizeof(floor_mask_index)/2==FLOOR_ITEM_BASE,"floor mask count");\n'
 args.output.parent.mkdir(parents=True,exist_ok=True)
 if not args.output.exists() or args.output.read_text()!=header:
     args.output.write_text(header)
-report={'frames':item_base,'maskBytes':len(masks),
+report={'frames':item_base,'maskBytes':len(unique)*8+len(ids)*2,'uniqueMaskCount':len(unique),'rawBytes':len(masks),
         'assetSha256':hashlib.sha256(args.input.read_bytes()).hexdigest(),
         'decoderSha256':hashlib.sha256(decoder.encode()).hexdigest(),
         'maskSha256':hashlib.sha256(masks).hexdigest(),

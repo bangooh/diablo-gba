@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/publish-source-releases.yml'
-      - 'docs/RELEASE-0.9.7.9.md'
+      - 'docs/RELEASE-0.9.7.11.md'
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,7 +25,7 @@ jobs:
       - run: python scripts/check_public_tree.py --tracked
       - run: python scripts/test_core.py
       - run: python scripts/verify_reference_sources.py
-      - name: Publish missing historical and current source releases
+      - name: Publish the 0.9.7.11 source release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -33,53 +33,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! gh release view v0.9.7 >/dev/null 2>&1; then
-            gh release create v0.9.7 --target 14e72c46bb44d7ed54e5bd44d3b97dfb2a113046 --title 'Diablo GBA 0.9.7' --notes-file docs/RELEASE-0.9.7.md --latest=false
+          tag=v0.9.7.11
+          if gh release view "$tag" >/dev/null 2>&1; then
+            test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$RELEASE_SHA"
+            exit 0
           fi
-          if ! gh release view v0.9.7.1 >/dev/null 2>&1; then
-            gh release create v0.9.7.1 --target e63a66054757bd1fa47af7aad68adc47ca47d710 --title 'Diablo GBA 0.9.7.1' --notes-file docs/RELEASE-0.9.7.1.md --latest=false
+          if gh api "repos/$GH_REPO/git/ref/tags/$tag" --silent 2>/dev/null; then
+            test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$RELEASE_SHA"
           fi
-          if ! gh release view v0.9.7.2 >/dev/null 2>&1; then
-            gh release create v0.9.7.2 --target e2e6631bd68bbaae2f86d73f0605aa6be8dd0934 --title 'Diablo GBA 0.9.7.2' --notes-file docs/RELEASE-0.9.7.2.md --latest=false
-          fi
-          if ! gh release view v0.9.7.3 >/dev/null 2>&1; then
-            gh release create v0.9.7.3 --target 8f2ad3af6693c8adc2392b9c6e3ba6b729cdc64f --title 'Diablo GBA 0.9.7.3' --notes-file docs/RELEASE-0.9.7.3.md --latest=false
-          fi
-          if ! gh release view v0.9.7.4 >/dev/null 2>&1; then
-            gh release create v0.9.7.4 --target fec37e49cb6a0dd311bc4cd96dc2548c66f88939 --title 'Diablo GBA 0.9.7.4' --notes-file docs/RELEASE-0.9.7.4.md --latest=false
-          fi
-          if ! gh release view v0.9.7.5 >/dev/null 2>&1; then
-            gh release create v0.9.7.5 --target 0fa3163d205c29b76bce7ed646b0cfcf51c409a2 --title 'Diablo GBA 0.9.7.5' --notes-file docs/RELEASE-0.9.7.5.md --latest=false
-          fi
-          if ! gh release view v0.9.7.6 >/dev/null 2>&1; then
-            gh release create v0.9.7.6 --target 4ef7ea1eb058f1499fec77e45367fcb88531575c --title 'Diablo GBA 0.9.7.6' --notes-file docs/RELEASE-0.9.7.6.md --latest=false
-          fi
-          if ! gh release view v0.9.7.7 >/dev/null 2>&1; then
-            gh release create v0.9.7.7 --target 14946bb625e87de53ea3d177ae7cc1b7f5e3d9bf --title 'Diablo GBA 0.9.7.7' --notes-file docs/RELEASE-0.9.7.7.md --latest=false
-          fi
-          if ! gh release view v0.9.7.8 >/dev/null 2>&1; then
-            gh release create v0.9.7.8 --target 212403d6b5f4faf81e844858955ae68d339ef836 --title 'Diablo GBA 0.9.7.8' --notes-file docs/RELEASE-0.9.7.8.md --latest=false
-          fi
-          if ! gh release view v0.9.7.9 >/dev/null 2>&1; then
-            gh release create v0.9.7.9 --target "$RELEASE_SHA" --title 'Diablo GBA 0.9.7.9' --notes-file docs/RELEASE-0.9.7.9.md --latest
-          else
-            gh release edit v0.9.7.9 --notes-file docs/RELEASE-0.9.7.9.md
-          fi
-
-      - name: Advance the 0.9.7.9 source archive to Wounded Townsman
-        if: github.event_name == 'push' && github.event.before == '908ca41f311df6d8e1afd7ee613c4a84be36a31f'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_SHA: ${{ github.sha }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          # A notes edit alone leaves the automatic ZIP and tarball at the old tag.
-          ref="repos/$GH_REPO/git"
-          current=$(gh api "$ref/ref/tags/v0.9.7.9" --jq '.object.sha')
-          if [[ "$current" == "$RELEASE_SHA" ]]; then exit 0; fi
-          test "$current" = 908ca41f311df6d8e1afd7ee613c4a84be36a31f
-          test "$(gh api "repos/$GH_REPO/commits/$RELEASE_SHA" --jq '.parents[0].sha')" = 908ca41f311df6d8e1afd7ee613c4a84be36a31f
-          gh api --method PATCH "$ref/refs/tags/v0.9.7.9" -f sha="$RELEASE_SHA" -F force=false --silent
-          test "$(gh api "$ref/ref/tags/v0.9.7.9" --jq '.object.sha')" = "$RELEASE_SHA"
+          gh release create "$tag" --target "$RELEASE_SHA" --title 'Diablo GBA 0.9.7.11' \
+            --notes-file docs/RELEASE-0.9.7.11.md --latest
+          test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$RELEASE_SHA"

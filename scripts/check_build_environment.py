@@ -69,6 +69,9 @@ def check_environment(zig=None):
         except (OSError, subprocess.TimeoutExpired) as exc:
             errors.append(f'Cannot build/load a native C shared library: {exc}')
     if zig is not None:
+        for tool in ('arm-none-eabi-gcc', 'arm-none-eabi-ld'):
+            if not shutil.which(tool):
+                errors.append(f'Missing executable: {tool}. Install the Arm GNU bare-metal toolchain for DRED06.')
         try:
             result = subprocess.run([str(zig.resolve()), 'version'], capture_output=True,
                                     text=True, timeout=15)

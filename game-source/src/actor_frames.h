@@ -1,7 +1,7 @@
 #ifndef ACTOR_FRAMES_H
 #define ACTOR_FRAMES_H
 #include <stdint.h>
-/* Shared by SPR2 validation and the staged DMA budget. Count populated
+/* Shared by SPR2/SPR4 validation and the staged DMA budget. Count populated
  * tile bits without a data-dependent loop over a nearly full mask. */
 #if defined(__arm__) || defined(__thumb__)
 __attribute__((target("thumb")))
@@ -17,10 +17,10 @@ static inline __attribute__((always_inline)) unsigned actor_tile_count(uint32_t 
 unsigned actor_frame(const uint8_t *clip,unsigned index,void *dst,unsigned capacity,
                      void *scratch,const uint8_t *pool);
 unsigned actor_frame_external(const uint8_t *clip,unsigned index,void *dst,unsigned capacity,void *scratch,const uint8_t *pool,const uint8_t *external_pool);
-/* Decode once and return the validated SPR2 occupancy masks when available.
+/* Decode once and return the validated SPR2/SPR4 occupancy masks when available.
  * For other formats, leave the caller's full-frame masks intact. */
 unsigned actor_frame_with_tiles(const uint8_t *clip,unsigned index,void *dst,unsigned capacity,void *scratch,const uint8_t *pool,const uint8_t *external_pool,uint32_t tiles[2]);
-/* Validated SPR2 tile presence, before expanding its sparse record. Other
+/* Validated SPR2/SPR4 tile presence, before expanding its sparse record. Other
  * formats return zero; callers retain their ordinary full-frame path. */
 unsigned actor_frame_tiles(const uint8_t *clip,unsigned index,uint32_t tiles[2]);
 #endif

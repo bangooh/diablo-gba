@@ -45,6 +45,38 @@ def records():
  write(OUT/'monster71_defs.inc',',\n'.join(stats(r) for r in allr[64:])+'\n');write(OUT/'monster71_undead.inc',','.join(str(int(r['undead'])) for r in allr[64:])+'\n')
  return allr
 
+def native_black(archive):
+ """InitMonsterTRN applies 255 -> 0 to base TRNs, before the unique TRN.
+ The dedicated quest palettes remain scoped. A unique-only 255 is real white.
+ """
+ from extract_assets import read_mpq
+ rows=table(retail((ROOT/'source_assets/monster_catalog/monstdat.cpp').read_text()),'MonsterData monsterdata[] = {')
+ def fix(r,translated):
+  value=rows[r['native_id']][7]
+  if value=='NULL':return translated
+  source=read_mpq(archive,json.loads(value))
+  assert len(source)==len(translated)==256
+  return bytes(0 if a==255 else b for a,b in zip(source,translated))
+ return fix
+
+def sample_death(data,width):
+ # Keep a distinct code for solid CL2 index zero. Test for a real opaque
+ # 255 AFTER sampling, before borrowing that code in this geometry only.
+ from extract_assets import cl2_frames
+ from PIL import Image
+ def sample(marker):
+  result=[]
+  for dr in cl2_frames(data,width,opaque_zero=marker):
+   for im in dr:
+    side=max(128,width,im.height)
+    c=Image.new('P',(side,side))
+    c.paste(im,((side-im.width)//2,side-im.height))
+    result.append(c.resize((64,64),Image.Resampling.NEAREST).tobytes())
+  return result
+ if any(255 in frame for frame in sample(0)):
+  raise ValueError('Death art needs an alternate solid-black marker')
+ return sample(255)
+
 def import_art(mpq,rs,baseline):
  from PIL import Image
  import numpy as np,mpyq
@@ -54,6 +86,7 @@ def import_art(mpq,rs,baseline):
  from lz77 import compress,decompress
  from floor_codec import encode
  archive=mpyq.MPQArchive(str(mpq),listfile=False)
+ fix_black=native_black(archive)
  native=read_mpq(archive,'Levels\\L1Data\\L1_1.PAL');write(SRC/'native.pal',native);colors=np.frombuffer(native,np.uint8).reshape(256,3);pal=[tuple(map(int,c)) for c in colors]
  bg=struct.unpack('<256H',decompress((OUT/'bg_palette.lz').read_bytes()));bg_rgb=np.array([[(v>>s)&31 for s in (0,5,10)] for v in bg],dtype=np.int32)*255//31;static=np.array(json.loads((OUT/'background-palette-review/audit.json').read_text())['palette']['static_slots']);static=static[static!=0]
  bg_map=np.array([0]+[int(static[np.argmin(((bg_rgb[static]-colors[i].astype(np.float64)*.80)**2).sum(axis=1))]) for i in range(1,256)],dtype=np.uint8)
@@ -77,7 +110,7 @@ def import_art(mpq,rs,baseline):
     for dr in g:
      for im in dr:
       side=max(128,r['width'],im.height);c=Image.new('P',(side,side));c.paste(im,((side-im.width)//2,side-im.height));c=c.resize((64,64),Image.Resampling.NEAREST);original.append(c.tobytes());frames.append(tile_bytes(c.point(lut),4))
-    shapes[state]=original
+    shapes[state]=sample_death(read_mpq(archive,r['graphic'].replace('%c','d')),r['width']) if state=='d' else original
     if state!='d':
      symbol='asset_'+tag+'_'+state;blob=raw_tiles(frames);write(OUT/(symbol[6:]+'.lz'),blob);header.append('extern const uint8_t '+symbol+'[];');assets[state]=(symbol,len(g[0]));geometry.append(dict(symbol=symbol,frames=len(frames),bytes=len(blob)))
    groups[key]=(assets,lut,weights,shapes)
@@ -96,7 +129,10 @@ def import_art(mpq,rs,baseline):
   bank,brightbank=BANKS[4 if rs[r['base_kind']]['family']==3 else 3] if r.get('role')=='leader' else BANKS[r['family']]
   arts[k]=('{'+','.join(assets[s][0] for s in 'nwa')+','+symbol+','+','.join(str(assets[s][1]) for s in 'nwa')+','+str(bank)+','+str(brightbank)+','+json.dumps(r['name'].upper())+'},')
   hits[k]=('{'+assets['h'][0]+','+str(assets['h'][1])+'},');special[k]=('{'+assets['s'][0]+','+str(assets['s'][1])+'},' if 's' in assets else '{0,0},')
-  mapping=bytes([0]+[int(bg_map[trn[i]]) if trn[i] else int(static[np.argmin((bg_rgb[static]**2).sum(axis=1))]) for i in range(1,256)])
+  death_trn=fix_black(r,trn)
+  black=int(static[np.argmin((bg_rgb[static]**2).sum(axis=1))])
+  assert black and not bg_rgb[black].any()
+  mapping=bytes([0]+[int(bg_map[v]) if v else black for v in death_trn[1:255]]+[black])
   n=len(shapes['d'])//8;bases[k]=len(deaths);counts[k]=n;rates[k]=r['rates'][4]+1
   deaths+=shapes['d'];death_pal += [mapping]*len(shapes['d']);finals[k]=[shapes['d'][d*n+n-1] for d in range(8)];final_pal[k]=[mapping]*8
  # Build static aliases separately to preserve every kind*8 index.

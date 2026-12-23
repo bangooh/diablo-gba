@@ -1,4 +1,4 @@
-# Diablo GBA 0.9.7.10 source distribution — English / Korean
+# Diablo GBA 0.9.7.11 source distribution — English / Korean
 
 ## English
 
@@ -18,6 +18,14 @@ are not included. The 7×7 font is stored in 8×8 cells. Existing font attributi
 notices are preserved.
 
 ### Version history
+
+#### 0.9.7.11
+
+**Standard saves and monster graphics**
+
+- Standard uses DRED06 for 128 KiB Flash saves. It verifies the new data before writing the header and retries inconsistent reads. EZ4 keeps its banked SRAM driver. Back up your save before updating.
+- Fixed white pixels on the blue Carver during death and on corpses. Restored missing dark pixels in living monster animations without changing the existing colors of visible pixels.
+- Run [full asset generation](docs/BUILDING.md#complete-mpq-generation) with Zig 0.13.0 and the Arm GNU toolchain. See the [release notes](docs/RELEASE-0.9.7.11.md) for verification and hardware limits.
 
 #### 0.9.7.10
 
@@ -159,7 +167,7 @@ See [changes and validation](docs/RELEASE-0.9.6.md).
 ### Building
 
 Follow the [build instructions](docs/BUILDING.md) using your own DIABDAT.MPQ.
-The reference environment is Linux, Python 3.12, GCC/G++, ffmpeg and Zig 0.13.0.
+The reference environment is Linux, Python 3.12, GCC/G++, ffmpeg, Arm GNU tools and Zig 0.13.0.
 
 ```sh
 python -m pip install -r requirements-assets.txt
@@ -220,6 +228,14 @@ DevilutionX와 team Mupung에 특별히 감사드립니다.
 7×7 폰트는 8×8 셀에 저장됩니다. 폰트의 기존 출처 고지는 유지합니다.
 
 ### 버전별 변경 내용
+
+#### 0.9.7.11
+
+**Standard 저장 및 몬스터 그래픽**
+
+- Standard에 128 KiB 플래시용 DRED06 저장 방식을 적용했습니다. 저장 헤더를 쓰기 전에 데이터를 검증하고, 읽은 값이 일치하지 않으면 다시 읽습니다. EZ4는 기존 SRAM 방식을 유지합니다. 업데이트 전에는 저장 파일을 백업하세요.
+- 파란 폴른(카버)이 죽을 때와 시체에 나타나던 흰 점을 수정했습니다. 살아 있는 몬스터의 동작에서도 기존에 보이던 색을 유지하며 빠진 어두운 도트를 복원했습니다.
+- Zig 0.13.0과 Arm GNU 도구로 [에셋을 전체 생성](docs/BUILDING.md#complete-mpq-generation)하세요. 검증 범위와 실기 관련 주의 사항은 [릴리즈 노트](docs/RELEASE-0.9.7.11.md)에 정리했습니다.
 
 #### 0.9.7.10
 
@@ -377,7 +393,7 @@ CPU 파티의 로그가 대상 없이 엉뚱한 방향으로 화살을 쏘던 �
 ### 빌드
 
 [빌드 안내](docs/BUILDING.md)에 따라 본인이 보유한 DIABDAT.MPQ를 사용합니다.
-Linux, Python 3.12, GCC/G++, ffmpeg, Zig 0.13.0이 기준 환경입니다.
+Linux, Python 3.12, GCC/G++, ffmpeg, Arm GNU 도구, Zig 0.13.0이 기준 환경입니다.
 
 ```sh
 python -m pip install -r requirements-assets.txt

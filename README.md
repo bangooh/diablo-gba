@@ -1,4 +1,4 @@
-# Diablo GBA — source distribution (0.9.7.10)
+# Diablo GBA — source distribution (0.9.7.11)
 
 ## Introduction
 
@@ -16,6 +16,14 @@ Game artwork, sound, music, videos, ROMs and save fixtures are not included.
 Repository: https://github.com/bangooh/diablo-gba
 
 ## Version history
+
+### 0.9.7.11
+
+**Standard saves and monster graphics**
+
+- Standard uses DRED06 for 128 KiB Flash saves. It verifies the new data before writing the header and retries inconsistent reads. EZ4 keeps its banked SRAM driver. Back up your save before updating.
+- Fixed white pixels on the blue Carver during death and on corpses. Restored missing dark pixels in living monster animations without changing the existing colors of visible pixels.
+- Run [full asset generation](docs/BUILDING.md#complete-mpq-generation) with Zig 0.13.0 and the Arm GNU toolchain. See the [release notes](docs/RELEASE-0.9.7.11.md) for verification and hardware limits.
 
 ### 0.9.7.10
 
