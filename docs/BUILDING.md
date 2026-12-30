@@ -39,7 +39,7 @@ If an already completed stage changed, use a new output directory. Later stages
 can overwrite earlier outputs, so bypassing that guard is unsafe. Immutable
 checkpoints preserve original background, audio, floor and monster inputs.
 
-## Upgrading to 0.9.8.0
+## Upgrading to 0.9.8.1
 
 Back up your saves before playing. Standard can read valid v131 saves and
 writes v132 with checksums over the active data. EZ4 retains banked SRAM.

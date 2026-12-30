@@ -4,6 +4,8 @@ using R=LinkRawWireless;
 inline void *operator new(__SIZE_TYPE__,void*p)noexcept{return p;}
 alignas(R) static unsigned char storage[sizeof(R)];
 static bool live,connecting;
+static unsigned char clientSlot;
+
 static R &rf(){return *reinterpret_cast<R*>(storage);}
 static constexpr unsigned GAME=0x5d95;
 extern "C" {
@@ -11,6 +13,7 @@ void w_radio_stop(){
  if(live){rf().deactivate();rf().~R();live=false;}
 }
 int w_radio_present(){
+ clientSlot=0;
  w_radio_stop();
  new(storage) R{};live=true;
  if(rf().activate(false))return 1;
@@ -42,7 +45,8 @@ int w_radio_find(){
  if(!rf().keepConnecting(s))return -1;
  if(s.phase==R::ConnectionPhase::STILL_CONNECTING)return 0;
  if(s.phase!=R::ConnectionPhase::SUCCESS||s.assignedClientNumber>=3||!rf().finishConnection())return -1;
- return rf().currentPlayerId();
+ clientSlot=rf().currentPlayerId();
+ return clientSlot;
 }
 int w_radio_scan(){
  R::PollConnectionsResponse r{};
@@ -56,6 +60,13 @@ void w_radio_kick(unsigned n){
 }
 int w_radio_send(const unsigned short *data,unsigned words){
  if(!live||(words!=8&&words!=42))return 0;
+ // A failed 0x24 or 0x26 clears the library's currentPlayerId to zero.
+ // Never encode a client response with the host header. Re-read the
+ // adapter's live session without logging out or accepting a new slot.
+ if(clientSlot&&(rf().getState()!=R::State::CONNECTED||rf().currentPlayerId()!=clientSlot)){
+  if(!rf().restoreExistingConnection()||rf().getState()!=R::State::CONNECTED||
+     rf().currentPlayerId()!=clientSlot)return 0;
+ }
  unsigned v[21];
  for(unsigned i=0;i<words/2;i++)v[i]=data[2*i]|(unsigned(data[2*i+1])<<16);
  return rf().sendData(v,words/2);

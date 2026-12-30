@@ -30,7 +30,19 @@ UI_FN int w5_can_join(void){
 UI_FN void w5_progress(unsigned n){
  link_diag.progress=n;audio_update();
  if(!link_state.role&&active_game){
-  if(!n)hud_text(2,17,"SYNCING PARTY...");
+  /* The live small-font tiles are streamed. Direct tilemap writes here
+   * replace two HP cells and bypass the info raster cache. */
+  if(!n){
+   info_reset();info_add("SYNCING PARTY...");info_render();
+   /* The blocking snapshot runs before the next regular draw. Publish
+    * the belt and backdrop now so they do not hide the status line. */
+   info_box_oam();
+   for(unsigned i=4;i<14;i++)oam[i*4]=150-INFO_STEP;
+   unsigned line;do{line=R16(0x04000006);}while(line<160||line>210);
+   dma(oam+4*4,(void*)0x07000020,10*8);
+   dma(oam+34*4,(void*)0x07000110,8*8);
+   last_hud_tick=~0u;
+  }
  }else if(link_state.search&&(R16(0x04000000)&7)==4){
   // The guest is still on the suspended Mode 4 connection screen.
   unsigned base=0x06000000u+((R16(0x04000000)&16)?0xa000:0);
@@ -74,7 +86,7 @@ static UI_FN int w5_guest(void){
  if(!campaign_hero_valid(&local,0))goto failed;
  R16(0x04000100)=0;R16(0x04000102)=0x0083;
  coop_id=coop_cpu_mask=coop_active=coop_campaign_active=coop_failed=0;
- coop_render_frame=0;coop_region_clear();
+ party_notice_since=0;coop_render_frame=0;coop_region_clear();
  if(!w5_accept(&local))goto failed;
  for(unsigned i=0;i<MONSTER_HISTORY_TYPES;i++)monster_history[i]=history[i];
  map_visible=menu_mode=quick_mode=quick_blocked=inventory_command=coop_control_command=0;

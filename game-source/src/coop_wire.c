@@ -169,12 +169,14 @@ static int frame(unsigned cmd,unsigned local,uint16_t out[4],unsigned hash,unsig
   if(input&&tag==ABORT){answer(ABORT);return W5_JOIN;}
   if(input&&tag==OFFER)return w5_incoming(&p,0);
   if(input&&tag==EVICT)return evicted(&p);
+  if(input&&!tag)return link_diag_fault(LE_RECEIVE_TIMEOUT,KEYS,0);
   if(tag!=cmd)return fail(cmd,tag);
   net.reply.v[2]=local;net.reply.v[3]=flag;net.reply.v[4]=hash;
   answer(cmd);
   if(hash!=p.v[2])return link_diag_fault(LE_HASH,p.v[2],hash);
   tag=receive(&p,30*PER_SEC,0);
   if(input&&tag==EVICT)return evicted(&p);
+  if(input&&!tag)return link_diag_fault(LE_RECEIVE_TIMEOUT,DO,0);
   if(tag!=DO||p.v[2+wire_id]!=local)return fail(DO,tag);
   for(unsigned i=0;i<4;i++)out[i]=p.v[2+i];
   any=p.v[6];answer(DO);
@@ -267,7 +269,8 @@ static int share_player(CoopPlayer *candidate,unsigned voters){
  return 1;
 }
 static int evicted(Pkt *p){
- unsigned m=p->v[2];if(!(m&bit(wire_id))||(m&~wire_members)||!(m&1))return 0;
+ unsigned m=p->v[2];if((m&~wire_members)||!(m&1))return 0;
+ if(!(m&bit(wire_id)))return link_diag_fault(LE_DEPARTED,wire_members,m);
  answer(EVICT);membership(m);net.dirty=0;return 16|m;
 }
 static int publish_loss(void){

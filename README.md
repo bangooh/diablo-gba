@@ -1,4 +1,4 @@
-# Diablo GBA — source distribution (0.9.8.0)
+# Diablo GBA — source distribution (0.9.8.1)
 
 ## Introduction
 
@@ -16,6 +16,14 @@ Game artwork, sound, music, videos, ROMs and save fixtures are not included.
 Repository: https://github.com/bangooh/diablo-gba
 
 ## Version history
+
+### 0.9.8.1
+
+- Party notices now clear without leaving stray letters or covering part of the health globe.
+- Wireless clients check their player slot after a temporary adapter error. On an in-game input timeout or slot loss, press A to save your hero and exit, or SELECT to return without saving. To try to rejoin, press SELECT again in Multiplayer while the host is still playing and your slot is free.
+- Use 0.9.8.1 on every GBA. Back up your saves. Save formats are unchanged from 0.9.8.0.
+
+See [release notes](docs/RELEASE-0.9.8.1.md) and [build instructions](docs/BUILDING.md).
 
 ### 0.9.8.0
 

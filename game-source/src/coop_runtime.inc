@@ -20,11 +20,33 @@ static UI_FN void valor_refresh(unsigned old_stage);
 static UI_FN void banner_refresh(unsigned stage);
 static UI_FN unsigned late_revision(void);
 static UI_FN int late_refresh(unsigned old_level,unsigned old_revision);
+static UI_FN void coop_leave_finish(unsigned saved,unsigned all_saved);
 static UI_FN void coop_pause(const char *message){
  if(link_diag.enabled&&link_diag.error!=LE_READY_TIMEOUT&&link_diag.error!=LE_TRANSFER_TIMEOUT&&link_diag.error!=LE_RECEIVE_TIMEOUT&&link_diag.error!=LE_DEPARTED)link_diag_halt();
  if(link_diag.wait_active){link_diag_wait_end();link_diag.wait_active=0;}
  dialogue_end();
- coop_failed=1;coop_wire_park();quick_mode=menu_mode=0;hud_text(2,17,message);
+ coop_failed=1;coop_wire_park();quick_mode=menu_mode=0;
+ if(coop_id&&link_diag.stage==LD_RUNNING&&
+    (link_diag.error==LE_RECEIVE_TIMEOUT||link_diag.error==LE_DEPARTED)){
+  /* Only the input phase can use this exit. The previous committed hero
+   * is intact. Keep the original save identity available for SELECT. */
+  inventory_release();audio_stop();frame_state&=~1u;
+  diag_prepare();
+  diag_text(8,32,"CONNECTION LOST",2,0x211f);
+  diag_text(8,56,"A - SAVE HERO AND EXIT",1,0x7fff);
+  diag_text(8,73,"SELECT - TITLE WITHOUT SAVING",1,0x7fff);
+  diag_text(8,102,"TO REJOIN KEEP YOUR EXISTING SAVE",1,0x3bff);
+  diag_text(8,114,"THEN PRESS SELECT IN MULTIPLAYER",1,0x3bff);
+  unsigned previous=(~R16(0x04000130))&1023;
+  for(;;){
+   while(R16(0x04000006)>=160){}while(R16(0x04000006)<160){}
+   unsigned down=(~R16(0x04000130))&1023,pressed=down&~previous;previous=down;
+   if(pressed&KEY_SELECT){coop_leave_finish(1,1);return;}
+   if(pressed&KEY_A)return; /* coop_failed invokes the existing local writer. */
+  }
+ }
+ if(hud_transparent){info_reset();info_add(message);info_render();last_hud_tick=~0u;}
+ else hud_text(4,17,message);
 }
 static UI_FN void coop_scene_resume(void){
  coop_clock_valid=coop_clock_remainder=0;
@@ -38,7 +60,6 @@ static UI_FN int coop_save_session(void){
  // extra 832-byte copy across the guarded IWRAM Flash call.
  return coop_id?coop_campaign_personal_save(&coop_players[coop_id].hero):coop_campaign_host_save();
 }
-static UI_FN void coop_leave_finish(unsigned saved,unsigned all_saved);
 static UI_FN __attribute__((minsize)) void coop_leave(unsigned coordinated){
  dialogue_end();
  inventory_release();audio_stop();quick_mode=menu_mode=0;frame_state&=~1u;
@@ -120,7 +141,7 @@ static UI_FN __attribute__((minsize)) void coop_enter(void){
  /* Restart audio for the co-op session; the scene load starts its music. */
  audio_stop();
  link_diag_start(link_state.role,link_state.members);link_diag_stage(LD_SAVE);
- coop_id=link_state.role;coop_members=link_state.members|coop_cpu_mask;coop_failed=0;coop_render_frame=0;coop_clock_valid=0;coop_clock_remainder=0;coop_video_valid=0;
+ coop_id=link_state.role;coop_members=link_state.members|coop_cpu_mask;coop_failed=0;party_notice_since=0;coop_render_frame=0;coop_clock_valid=0;coop_clock_remainder=0;coop_video_valid=0;
  uint32_t previous_history[MONSTER_HISTORY_TYPES];for(unsigned i=0;i<MONSTER_HISTORY_TYPES;i++)previous_history[i]=monster_history[i];
  // No extra stack frame across DRED09's 5 KiB reservation. The tail is
  // unused between the local save read and character import.
@@ -261,7 +282,10 @@ static UI_FN void coop_run_frame(unsigned held,unsigned pressed){
  unsigned profile_sim=audio_game_clock();
  if(exchange==3){
   coop_clock_valid=coop_clock_remainder=coop_video_valid=0;
-  if(!menu_mode&&!quick_mode){draw(coop_render_frame);frame_commit();hud_text(2,17,"PARTY UPDATED");}
+  if(!menu_mode&&!quick_mode){
+   party_notice_since=coop_ticks+1u;last_hud_tick=~0u;
+   draw(coop_render_frame);frame_commit();
+  }
   return;
  }
  if(!exchange){

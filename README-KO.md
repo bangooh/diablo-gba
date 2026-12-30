@@ -1,4 +1,4 @@
-# Diablo GBA 0.9.8.0 source distribution — English / Korean
+# Diablo GBA 0.9.8.1 source distribution — English / Korean
 
 ## English
 
@@ -18,6 +18,14 @@ are not included. The 7×7 font is stored in 8×8 cells. Existing font attributi
 notices are preserved.
 
 ### Version history
+
+#### 0.9.8.1
+
+- Party notices now clear without leaving stray letters or covering part of the health globe.
+- Wireless clients check their player slot after a temporary adapter error. On an in-game input timeout or slot loss, press A to save your hero and exit, or SELECT to return without saving. To try to rejoin, press SELECT again in Multiplayer while the host is still playing and your slot is free.
+- Use 0.9.8.1 on every GBA. Back up your saves. Save formats are unchanged from 0.9.8.0.
+
+See [release notes](docs/RELEASE-0.9.8.1.md) and [build instructions](docs/BUILDING.md).
 
 #### 0.9.8.0
 
@@ -238,6 +246,14 @@ DevilutionX와 team Mupung에 특별히 감사드립니다.
 7×7 폰트는 8×8 셀에 저장됩니다. 폰트의 기존 출처 고지는 유지합니다.
 
 ### 버전별 변경 내용
+
+#### 0.9.8.1
+
+- 파티 변경 안내가 사라진 뒤 글자 일부가 남거나 체력 구슬이 비어 보이던 문제를 수정했습니다.
+- 무선 어댑터에 일시적인 오류가 발생하면 클라이언트가 기존 플레이어 슬롯을 확인합니다. 게임 중 입력 대기 시간이 초과되거나 슬롯을 잃으면 A로 캐릭터를 저장하고 종료하거나 SELECT로 저장 없이 타이틀로 돌아갈 수 있습니다. 호스트가 진행 중이고 기존 자리가 비어 있으면 멀티플레이에서 SELECT를 다시 눌러 재합류를 시도하세요.
+- 모든 기기에서 0.9.8.1을 사용하고 기존 저장 파일을 백업하세요. 저장 형식은 0.9.8.0과 같습니다.
+
+[릴리즈 노트](docs/RELEASE-0.9.8.1.md)와 [빌드 안내](docs/BUILDING.md)를 확인하세요.
 
 #### 0.9.8.0
 

@@ -63,8 +63,15 @@ static UI_FN __attribute__((target("thumb"),minsize)) void info_affix(const Item
  else{while(*label)line[n++]=*label++;label=value<0?"DOWN ":"UP ";while(*label)line[n++]=*label++;n+=info_uint(line+n,value<0?-value:value);if(power<=11||power==55||power==56)line[n++]='%';}
  line[n]=0;info_add(line);
 }
+/* Local presentation only. A roster change may borrow the empty info line
+ * for one second. Item names, enemies and travel prompts always win. */
+static unsigned party_notice_since;
 static UI_FN void info_render(void){
     if(hud_transparent){
+        if(coop_active&&party_notice_since){
+            if(coop_ticks+1u-party_notice_since>=20u)party_notice_since=0;
+            else if(!info_count)info_add("PARTY UPDATED");
+        }
         info_raster_prepare(info_lines,info_count,info_name_style);
         return; /* VBlank publishes glyphs and map as one update. */
     }
