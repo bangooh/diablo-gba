@@ -4,8 +4,9 @@
 
 The tested environment is Linux x86-64, Python 3.12, GCC/G++, ffmpeg and
 Zig **0.13.0**. Install Python dependencies from `requirements-assets.txt`.
-For Standard, add `arm-none-eabi-gcc` and `arm-none-eabi-ld` to PATH.
-The DRED06 save driver was tested with GCC 14.2.1 and GNU ld 2.44.
+Both builds require `arm-none-eabi-g++` with C++17 support for the Wireless Adapter.
+For Standard, also add `arm-none-eabi-gcc` and `arm-none-eabi-ld` to PATH.
+The Standard save driver was tested with GCC 14.2.1 and GNU ld 2.44.
 EZ4 uses its separate SRAM implementation. The complete build produces both.
 Zig 0.14.1 is not a substitute: it exceeded this project's IWRAM budget.
 
@@ -38,7 +39,12 @@ If an already completed stage changed, use a new output directory. Later stages
 can overwrite earlier outputs, so bypassing that guard is unsafe. Immutable
 checkpoints preserve original background, audio, floor and monster inputs.
 
-## Upgrading to 0.9.7.11
+## Upgrading to 0.9.8.0
+
+Back up your saves before playing. Standard can read valid v131 saves and
+writes v132 with checksums over the active data. EZ4 retains banked SRAM.
+Final builds generate `p2_occupancy.inc` from the private packed actor pools.
+Keep this generated file with the private build output.
 
 Run complete generation in a new directory. Older generated files lack the
 updated death palettes, floor mask indices and SPR4 clips. Both variants
@@ -48,8 +54,8 @@ The [0.9.7.9 hashes](BUILD-0.9.7.9.json) only apply to that earlier build.
 
 ## Asset-free checks
 
-Run the three commands in README.md. The lobby suite covers 34 departure,
-rejoin and launch cases; it does not replace physical link-cable testing.
+Run the three commands in README.md. The lobby suite uses simulated connections.
+Test physical cables and Wireless Adapters separately.
 
 ## Windows setup (WSL2)
 

@@ -15,7 +15,9 @@ extern volatile B flash_backup_bank;
 #define BACKUP flash_backup_bank
 #define NOC __attribute__((noinline))
 #define FAR __attribute__((long_call))
-#define KSIZE 192
+#define KSIZE 224
+extern volatile U dred09_samples[3];
+#define SEND ((void(*)(V*,U,U))(ACTIVE->b+169))
 typedef union { U u[KSIZE/4]; B b[KSIZE]; } Kernel;
 extern Kernel *volatile flash_active;
 #define ACTIVE flash_active

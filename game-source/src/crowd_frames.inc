@@ -6,7 +6,7 @@ THUMB_FN static UI_FN unsigned crowd_image_clear_pixels(unsigned slot,int wx,int
  const volatile uint32_t *source=(const volatile uint32_t*)(0x06010000+slot*2048);
  /* Living images are staged until the next VBlank. Inspect the pending
   * pixels, not the previous frame/corpse still resident in VRAM. */
- if(DEATH_SPRITES&&(DEATH_SPRITE_STATE->pending&(1u<<slot)))source=(const uint32_t*)actor_stage_buffer(slot);
+ if(DEATH_SPRITES&&(DEATH_SPRITE_STATE->pending&(1u<<slot)))source=(const uint32_t*)actor_pending_source(slot);
  for(unsigned tile=0;tile<64;tile++){
   /* Occupancy follows the staged image as well as resident VRAM. */
   if(!(actor_vram_tiles[slot][tile>>5]&(1u<<(tile&31))))continue;
@@ -54,7 +54,10 @@ THUMB_FN static UI_FN int crowd_actor_frame(int *next,const uint8_t *base,int di
    if(last_asset[slot]!=base||last_dir[slot]!=dir||last_frame[slot]!=frame||
       light_actors[slot]!=band||light_banks[slot]!=*bank||
       !(actor_unmasked_slots&(1u<<slot))||(actor_hidden_slots&(1u<<slot)))continue;
-   if(CROWD_IMAGE_CLEAR(slot,wx,wy,foot)){*bank=display;return slot;}
+   if(CROWD_IMAGE_CLEAR(slot,wx,wy,foot)){
+    *bank=monster==focus.actor&&!actor_infra_tint?focus_bank(monster,display):display;
+    return slot;
+   }
    break;
   }
  }
@@ -62,5 +65,6 @@ THUMB_FN static UI_FN int crowd_actor_frame(int *next,const uint8_t *base,int di
  int slot=*next;
  *bank=load_town_frame(slot,base,dir,frame,count,wx,wy,foot,*bank,light);
  if(monster&&(actor_hidden_slots&(1u<<slot)))return -1;
+ if(monster&&monster==focus.actor&&!actor_infra_tint)*bank=focus_bank(monster,*bank);
  ++*next;return slot;
 }

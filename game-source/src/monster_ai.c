@@ -680,7 +680,9 @@ void game_monsters_step(Game *g){
     (void)terrain;
 #endif
 #ifndef MONSTER_NO_OCCUPANCY_HINT
-    for(unsigned i=0;i<sizeof(hint)/sizeof(hint[0]);i++)hint[i]=0;
+    /* Four words per loop in stack IWRAM. Keep the original occupancy grid. */
+    for(unsigned i=0;i<sizeof(hint)/sizeof(hint[0]);i+=4)
+        hint[i]=hint[i+1]=hint[i+2]=hint[i+3]=0;
     occupied_hint=(uint8_t*)hint;hint_x=g->x-OCCUPANCY_SIDE/2;hint_y=g->y-OCCUPANCY_SIDE/2;
     for(int i=0;i<MAX_ENEMIES;i++)if(g->enemies[i].alive==1){
         occupancy_mark(g->enemies[i].x,g->enemies[i].y,i);
@@ -691,15 +693,30 @@ void game_monsters_step(Game *g){
 #endif
     game_corpses_step();
     for(int i=0;i<MAX_ENEMIES;i++){
-        if(!(i&3)&&i+3<MAX_ENEMIES&&
-           !(g->enemies[i].alive|g->enemies[i+1].alive|g->enemies[i+2].alive|g->enemies[i+3].alive)){
-            monster_reset_four((unsigned)i);
-            for(unsigned n=0;n<4;n++)g->enemy_attack[i+n]=0;
-            i+=3;continue;
+        if(!(i&3)&&i+3<MAX_ENEMIES){
+            Enemy *q=g->enemies+i;
+            unsigned flags=q[0].alive|q[1].alive|q[2].alive|q[3].alive;
+            if(!flags){
+                monster_reset_four((unsigned)i);
+                __builtin_memset(g->enemy_attack+i,0,4);
+                i+=3;continue;
+            }
+            /* Exactly four dormant actors, no charge that could call
+             * rhino_stop. Their only writes are the same two clock resets.
+             * Mixed groups are always handled in original index order. */
+            if(flags==2 && (q[0].alive&q[1].alive&q[2].alive&q[3].alive)==2){
+                uint32_t rr;__builtin_memcpy(&rr,__builtin_assume_aligned(retreat+i,4),4);
+                if(!(rr&(0x01010101u*RHINO_CHARGE))){
+                    __builtin_memset(__builtin_assume_aligned(walk+i,4),0,4);
+                    __builtin_memset(g->enemy_attack+i,0,4);
+                    i+=3;continue;
+                }
+            }
         }
-        Enemy *e=&g->enemies[i];const MonsterDef *def=&monster_defs[e->kind];unsigned intelligence=def->intelligence;
-        if(coop_active&&e->alive==1)coop_ai_target(g,i);
+        Enemy *e=&g->enemies[i];
         if(e->alive!=1){if(!e->alive)game_monster_reset(i);else {if(retreat[i]==RHINO_CHARGE&&game_enemy_charging(g,i))rhino_stop(g,i);walk[i]=0;}g->enemy_attack[i]=0;continue;}
+        const MonsterDef *def=&monster_defs[e->kind];unsigned intelligence=def->intelligence;
+        if(coop_active)coop_ai_target(g,i);
         if(game_finale_protected(e->kind))continue;
         if(!e->max_hp&&e->hp>0)e->max_hp=counselor(e->kind)?game_monster_hp_bound(e->kind,1):(unsigned)e->hp;
         /* ProcessMonsters refreshes awareness before action dispatch, even
@@ -813,3 +830,26 @@ void game_monsters_step(Game *g){
     occupied_hint=0;
     walk_cache=0;
 }
+
+#include "w5.h"
+WLIST(ai,
+ WPART(walk),
+ WPART(wait),
+ WPART(delayed),
+ WPART(seen),
+ WPART(last_x),
+ WPART(last_y),
+ WPART(from_x),
+ WPART(from_y),
+ WPART(retreat),
+ WPART(rally),
+ WPART(special),
+ WPART(idle),
+ WPART(fraction),
+ WPART(away),
+ WPART(hurt),
+ WPART(path_count),
+ WPART(rng),
+ WPART(pack_link),
+ WPART(game_corpses),
+ WPART(game_animated_corpses));

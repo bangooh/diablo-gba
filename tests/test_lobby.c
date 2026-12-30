@@ -1,54 +1,51 @@
+/* Exercise the same link_open/close and host/guest dispatch as the cartridge.
+ * The transport registers and RFU device are the only fakes in this test. */
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 #include "link.h"
-static void packet(LinkState *from,LinkState *to,unsigned peer){
- for(unsigned i=0;i<LINK_WORDS;i++)link_receive(to,peer,link_next_word(from));
+volatile uint16_t link_test_regs[0x210/2];
+static unsigned clock16, radio, running, ready, host_ok, send_ok, calls, kicked;
+unsigned audio_game_clock(void){return ++clock16;}
+int w_radio_present(void){running=radio;return radio;}
+void w_radio_stop(void){running=0;}
+int w_radio_host(void){assert(running);return host_ok;}
+int w_radio_search(void){assert(running);return host_ok;}
+int w_radio_find(void){assert(running);return ready;}
+void w_radio_kick(unsigned slot){assert(running);kicked=slot;}
+int w_radio_send(const uint16_t *data,unsigned words){
+ assert(running);assert(words==8||words==42);assert(data[0]==0x9507);
+ calls++;return send_ok;
 }
-static void ack_start(LinkState *h,LinkState c[4],unsigned mask){
- h->launch=1;h->launch_acks=0;h->cpu_mask=0;h->tx_index=0;
- for(unsigned i=1;i<4;i++)if(mask&(1u<<i)){
-  packet(h,&c[i],0);assert(c[i].launch);c[i].tx_index=0;packet(&c[i],h,i);
+int w_radio_recv(uint16_t *data,unsigned host){
+ assert(running);data[host?8:0]=0x9507;return host?8:42;
+}
+int main(void){
+ uint16_t tx[42]={0x9507}, rx[4][8]={{0}}, packet[42]={0};
+ for(unsigned pass=0;pass<2;pass++){
+  radio=0;link_open();
+  assert(!link_state.radio&&link_state.members==1&&!link_state.search);
+  assert(link_test_regs[0x128/2]==0x6003&&link_test_regs[0x12a/2]==65535);
+  assert(link_host()&&link_state.active&&!link_state.role);
+  kicked=0;w_disconnect(1);assert(!kicked);link_close();
+  assert(!link_state.active&&!link_state.search);
+  link_open();assert(link_search()&&link_state.search&&link_find()==1);
+  assert(!w_guest_io(tx,packet)); /* no clock from the other end */
+  link_close();
+  radio=1;host_ok=0;link_open();
+  assert(link_state.radio&&!link_host()&&!link_state.active);
+  assert(!link_search()&&!link_state.search);
+  host_ok=1;assert(link_host()&&link_state.active);
+  send_ok=0;calls=0;memset(rx,0,sizeof rx);
+  w_host_io(tx,42,rx);assert(calls==1&&!rx[1][0]);
+  send_ok=1;w_host_io(tx,8,rx);assert(calls==2&&rx[1][0]==0x9507);
+  for(unsigned slot=1;slot<=3;slot++){w_disconnect(slot);assert(kicked==slot);}
+  link_close();assert(!running&&!link_state.active);
+  link_open();assert(link_search());ready=0;assert(!link_find());
+  ready=2;assert(link_find()==2);
+  send_ok=0;assert(!w_guest_io(tx,packet));
+  send_ok=1;assert(w_guest_io(tx,packet)==42&&packet[0]==0x9507);
+  link_close();assert(!running&&!link_state.search);
  }
- assert((h->launch_acks&mask)==(mask&~1u));
+ puts("Cable and wireless lobby lifecycle, timeouts and dispatch PASS");
 }
-int main(void){unsigned cases=0;
-for(unsigned mask=3;mask<16;mask+=2)for(unsigned leaving=1;leaving<4;leaving++)if(mask&(1u<<leaving))for(unsigned launching=0;launching<2;launching++){
- LinkState h,c[4];link_reset(&h,0);
- for(unsigned i=1;i<4;i++){link_reset(&c[i],i);if(mask&(1u<<i))packet(&c[i],&h,i);}
- assert(h.members==mask&&h.connected);h.launch=launching;h.launch_acks=mask&~1u;h.cpu_mask=launching?(15&~mask):0;
- for(unsigned tick=0;tick<LINK_TIMEOUT;tick++){
-  for(unsigned i=1;i<4;i++)if(i!=leaving&&(mask&(1u<<i)))packet(&c[i],&h,i);
-  link_frame(&h,0);
-  if(tick<LINK_TIMEOUT-1)assert(h.members==mask);
- }
- unsigned remaining=mask&~(1u<<leaving);
- assert(h.members==remaining&&h.connected==(remaining!=1));assert(!h.launch&&!h.launch_acks&&!h.game_ready&&!h.cpu_mask);
- assert(!(h.have_sequence&(1u<<leaving))&&!h.remote_keys[leaving]);
- for(unsigned i=1;i<4;i++)if(remaining&(1u<<i)){h.tx_index=0;packet(&h,&c[i],0);assert(c[i].members==remaining&&!c[i].launch);}
- if(remaining!=1)ack_start(&h,c,remaining);
- // A returning client begins a fresh packet sequence; stale acknowledgments cannot carry over.
- link_reset(&c[leaving],leaving);packet(&c[leaving],&h,leaving);assert(h.members==mask&&!h.launch&&!h.launch_acks);
- ack_start(&h,c,mask);cases++;
-}
-/* Host timeout cancels launches, leaves only self visible, and accepts a
- * restarted host sequence without interrupting future client packets. */
-for(unsigned role=1;role<4;role++)for(unsigned launching=0;launching<2;launching++){
- LinkState h,c;link_reset(&h,0);link_reset(&c,role);
- h.members=15;h.connected=1;h.sequence=300;h.launch=launching;
- packet(&h,&c,0);c.game_ready=launching;c.launch_acks=14;
- for(unsigned i=0;i<LINK_TIMEOUT;i++)link_frame(&c,0);
- assert(c.members==(1u<<role)&&!c.connected&&!c.launch&&!c.launch_acks&&!c.game_ready&&!c.cpu_mask&&!c.have_sequence);
- link_next_word(&c);unsigned next=c.tx_index;link_frame(&c,0);assert(c.tx_index==next);
- link_reset(&h,0);h.members=1|(1u<<role);h.connected=1;
- packet(&h,&c,0);assert(c.connected&&c.members==h.members&&c.received[0]==1);cases++;
-}
-/* Offline availability is independent of hardware role. */
-for(unsigned role=0;role<4;role++){
- LinkState s;link_reset(&s,role);assert(link_can_start_cpu(&s));
- s.connected=1;assert(!link_can_start_cpu(&s));s.connected=0;
- s.launch=1;assert(!link_can_start_cpu(&s));s.launch=0;
- s.game_ready=1;assert(!link_can_start_cpu(&s));s.game_ready=0;
- s.packets=1;s.members=15;assert(!link_can_start_cpu(&s));
- s.members=1u<<role;assert(link_can_start_cpu(&s));cases++;
-}
-printf("PASS: %u roster departure/rejoin/launch scenarios across 2-4 player masks\n",cases);}

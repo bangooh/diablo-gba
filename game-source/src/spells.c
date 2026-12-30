@@ -620,3 +620,22 @@ void game_spell_command(Game *g,unsigned command){
  if((command&SPELL_COMMAND)!=SPELL_COMMAND)return;unsigned code=(command&3)|((command>>2)&124)|((command>>4)&128);
  if(code<4*SPELL_CHOICES)game_spell_bind_slot(code/SPELL_CHOICES,code%SPELL_CHOICES);else if(code<4*SPELL_CHOICES+4)game_spell_select_slot(code-4*SPELL_CHOICES);else if(code<5*SPELL_CHOICES+3)game_spell_request(g,code-4*SPELL_CHOICES-3);
 }
+
+#include "w5.h"
+WLIST(spells,
+ WPART(persistent),
+ WPART(golem_stuck),
+ WPART(nova_waves),
+ WPART(apocalypse),
+ WPART(game_spell_casts),
+ WPART(game_spell_bolts),
+ WPART(spell_pending),
+ WPART(shield),
+ WPART(cast_source),
+ WPART(source_seed),
+ WPART(source_kind),
+ WPART(cast_level),
+ WPART(cast_cost),
+ WPART(portal),
+ WPART(spell_rng),
+ WPART(effect_mask));

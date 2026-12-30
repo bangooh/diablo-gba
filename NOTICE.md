@@ -34,3 +34,7 @@ Retained C/C++ reference files are pinned by per-file hashes in
 `docs/reference-code-allowlist.json`. Existing provenance notes are preserved.
 Excluded reference data hashes and reasons are recorded in
 `docs/excluded-reference-data.json` to guard against accidental reintroduction.
+
+The GBA Wireless Adapter interface uses headers from gba-link-connection
+by Rodrigo Alfonso (copyright 2020–2025). See the accompanying
+[MIT license](game-source/src/rfu/LICENSE.txt).

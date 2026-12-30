@@ -35,6 +35,9 @@ typedef struct { int x,y,elapsed,total,dir; } Motion;
 typedef struct { unsigned kind,alive,hidden; } Enemy;
 typedef struct { Enemy enemies[MAX_ENEMIES]; int area,target,swing_target,attack_wait; } Game;
 static Game game;
+typedef struct {struct {int hp;} hero; int attack_wait,swing,target;} CoopPlayer;
+static CoopPlayer coop_players[4];
+static struct {unsigned actor;} focus;
 static Motion motion[MAX_ENEMIES+1];
 static unsigned coop_active,coop_id,infravision_frame,hero_render_variants[4];
 static unsigned actor_palette_hw_actors,actor_palette_cpu_actors;
@@ -97,7 +100,7 @@ static void dispatch_actors(unsigned frame,const uint8_t *actor_plan,int old){
    unsigned bank=i?monster_palette_bank(game.enemies[i-1].kind,!coop_active&&i-1==target):
        hero_palette_bank(hero_render_variants[coop_active?coop_id:0]==27?3:game_hero_class());
    actor_infra_tint=i&&infravision_frame&&(behind||lighting_at(wx,wy-16));
-   int slot=crowd_actor_frame(&sprite_slot,&ids[i],0,0,1,wx-32,wy-lift,wy,&bank,i!=0,lighting_at(wx,wy-16));
+   int slot=crowd_actor_frame(&sprite_slot,&ids[i],0,0,1,wx-32,wy-lift,wy,&bank,i,lighting_at(wx,wy-16));
    actor_infra_tint=0;
    if(slot>=0)add_obj(x-32,y-lift,wy,slot*64,bank,0,3);
   }
@@ -109,6 +112,23 @@ static void dispatch_actors(unsigned frame,const uint8_t *actor_plan,int old){
  trace.objects=object_count;trace.doors=closed_door_skipped;
 }
 int main(void){
+ /* Give each player a different target and exercise attack/clear paths. */
+ uint8_t check[MAX_ENEMIES+1]={0};coop_active=1;
+ for(int j=0;j<4;j++){
+  coop_players[j]=(CoopPlayer){{20},0,3-j,j};
+  game.enemies[j].alive=1;
+ }
+ for(coop_id=0;coop_id<4;coop_id++){
+  actor_palette_plan(check);assert(focus.actor==coop_id+1);
+  coop_players[coop_id].attack_wait=1;
+  actor_palette_plan(check);assert(focus.actor==4-coop_id);
+  game.enemies[3-coop_id].alive=0;
+  actor_palette_plan(check);assert(!focus.actor);
+  game.enemies[3-coop_id].alive=1;
+  coop_players[coop_id].hero.hp=0;
+  actor_palette_plan(check);assert(!focus.actor);
+ }
+ memset(&game,0,sizeof(game));
  unsigned actors=0,dormant_targets=0,town_full=0,dungeon_full=0;
  for(unsigned iteration=0;iteration<8192;iteration++){
   cam_x=500+(int)(next()%500);cam_y=500+(int)(next()%500);

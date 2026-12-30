@@ -5,7 +5,7 @@ MEMORY {
  FAST (rwx) : ORIGIN = 0x03000000, LENGTH = 24K
 }
 SECTIONS {
- .text : { KEEP(*(.gbaheader)) KEEP(*(.save_signature)) *(.text.start) *(.text.ui) *coop.o(.text*) *coop_wire.o(.text*) *link.o(.text*) *audio.o(.text*) *arrows.o(.text*) *progress.o(.text*) *spells.o(.text*) *items.o(.text*) *controller.o(.text*) *potions.o(.text*) *save.o(.text*) *flash.o(.text*) *monster_ai.o(.text*) *objects.o(.text*) *exploration.o(.text*) *world.o(.text*) *runtime.o(.text*) *l2.o(.text*) *l3.o(.text*) *l4.o(.text*) *dungeon.o(.text*) *dungeon_visual.o(.text*) *(.rodata*) . = ALIGN(4); } > ROM
+ .text : { KEEP(*(.gbaheader)) KEEP(*(.save_signature)) *(.text.start) *(.text.ui) *w5radio.o(.text*) *coop.o(.text*) *coop_wire.o(.text*) *link.o(.text*) *audio.o(.text*) *arrows.o(.text*) *progress.o(.text*) *spells.o(.text*) *items.o(.text*) *controller.o(.text*) *potions.o(.text*) *save.o(.text*) *flash.o(.text*) *monster_ai.o(.text*) *objects.o(.text*) *exploration.o(.text*) *world.o(.text*) *runtime.o(.text*) *l2.o(.text*) *l3.o(.text*) *l4.o(.text*) *dungeon.o(.text*) *dungeon_visual.o(.text*) *(.rodata*) . = ALIGN(4); } > ROM
  .iwram : { __fast_start = .; *(.iwram.coop) *(.iwram.info) *(.iwram.hot) *(.text*) *(.iwram.diag) . = ALIGN(4); __fast_end = .; } > FAST AT> ROM
  __fast_load = LOADADDR(.iwram);
  /* Uninitialised IWRAM data right after the code, inside the same 24K FAST

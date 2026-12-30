@@ -338,3 +338,9 @@ uint32_t game_arrows_hash(uint32_t h){
  p=(const uint8_t*)aim;for(unsigned i=0;i<sizeof(aim);i++)h=(h^p[i])*16777619u;
  return (h^bow_rng)*16777619u;
 }
+
+#include "w5.h"
+WLIST(arrows,
+ WPART(game_arrows),
+ WPART(aim),
+ WPART(bow_rng));

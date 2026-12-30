@@ -4,8 +4,13 @@
 #define MAGIC 0x36414744u
 #define LENGTH 65448
 #define INIT 2166136261u
+// DRED07. Keep the logical v131 game layout. Only the on-media checksum
+// convention changes. Never reinterpret a failed v131 checksum as v132.
+enum { LEGACY=131, SPARSE=132, META=2088, SLOTS=20, FLOOR=3168,
+       MASK_AT=32+0x374, BODY=32+META, END=32+LENGTH, ALL=(1u<<SLOTS)-1 };
+_Static_assert(BODY+SLOTS*FLOOR==END,"archive layout");
 typedef void (*ReadFn)(void*,U,U);
-typedef struct {Header h[2];int mask,bank;} View;
+typedef struct {Header h[2];U floors[2];int mask,bank;} View;
 static void prepare(Kernel *k){
     for(U i=0;i<KSIZE/4;i++)k->u[i]=kimage[i];
     ACTIVE=k;
@@ -14,16 +19,53 @@ static void close_io(void){select_bank(0);ACTIVE=0;}
 // A discarded sample after B0 is never substituted for the requested bytes.
 static NOC void select_read(U b){ select_bank(b); (void)ONE(BUS); }
 static void read_range(void*out,U off,U size){ COPY(BUS+32+off,(B*)out,size); }
-static NOC int inspect(U bank,U n,U version,Header *h){
+// A fragment is the exact intersection of one record with [lo,hi).
+// All addresses are bank offsets. src and dst, when used, begin at lo.
+// A floor may straddle sectors or share one with an ungenerated floor.
+enum { HASH_ONLY, COPY_HASH, CHECK_BYTES };
+static NOC U fragments(U mask,U lo,U hi,const V *src,B *dst,U mode,U sum){
+    U begin=32,end=BODY;
+    for(U bits=(mask<<1)|1;bits&&begin<hi;bits>>=1,begin=end,end+=FLOOR){
+        if(!(bits&1)||end<=lo)continue;
+        U a=lo>begin?lo:begin, z=hi<end?hi:end;
+        if(z<=a)continue;
+        const V *p=src+(a-lo);
+        if(mode==CHECK_BYTES){
+            if(COMPARE((V*)p,dst+(a-lo),z-a))return 1;
+            continue;
+        }
+        if(mode==COPY_HASH){
+            B *q=dst+(a-lo);
+            COPY((V*)p,q,z-a);
+            p=q;
+        }
+        sum=FNV(p,z-a,sum);
+    }
+    return sum;
+}
+static NOC int inspect(U bank,U n,U version,Header *h,U *mask){
     select_read(bank);
     COPY(BUS,(B*)h,sizeof *h);
-    if(h->magic!=MAGIC||h->version!=version||h->len!=n)return 0;
+    *mask=0;
+    if(h->magic!=MAGIC||version!=LEGACY||n!=LENGTH||h->len!=n||
+       (h->version!=LEGACY&&h->version!=SPARSE))return 0;
+    // Hash the same mask sample that defines coverage. Reject invalid high bits.
+    U bits;
+    COPY(BUS+MASK_AT,(B*)&bits,4);
+    if(bits&~ALL)return 0;
     U sum=FNV((B*)h+4,12,INIT);
-    return FNV(BUS+32,n,sum)==h->hash;
+    sum=FNV(BUS+32,MASK_AT-32,sum);
+    sum=FNV((B*)&bits,4,sum);
+    sum=FNV(BUS+MASK_AT+4,BODY-(MASK_AT+4),sum);
+    if(h->version==LEGACY)sum=FNV(BUS+BODY,END-BODY,sum);
+    else sum=fragments(bits,BODY,END,BUS+BODY,0,HASH_ONLY,sum);
+    if(sum!=h->hash)return 0;
+    *mask=bits;
+    return 1;
 }
 static NOC void scan(View *v,U n,U ver){
-    int a=inspect(0,n,ver,&v->h[0]);
-    int b=inspect(1,n,ver,&v->h[1]);
+    int a=inspect(0,n,ver,&v->h[0],&v->floors[0]);
+    int b=inspect(1,n,ver,&v->h[1],&v->floors[1]);
     v->mask=a|(b<<1);
     U diff=v->h[1].gen-v->h[0].gen;
     int r=!a?(b?1:-1):(b&&diff&&diff<0x80000000u);
@@ -62,36 +104,61 @@ int flash_save_read_range(void *out,U n,U ver,U off,U size){
     close_io();return v.bank>=0;
 }
 typedef struct { const Patch* patches; U count,n,ver;int reset; } Request;
-// Sector 0 holds the entire v131 SaveMeta. Each generated floor has a
-// 3168-byte record and may straddle two sectors. On a first visit the
-// game supplies the whole record. Keep the destination's unused sectors,
-// even if the two banks were originally initialized with different bytes.
-static NOC U __attribute__((section(".extra"),long_call)) live_sectors(const Request *r){
-    const Patch *a=r->patches;
-    if(!r->count || a->off || a->bytes!=2088)return ~0u;
-    if((__UINTPTR_TYPE__)a->ptr&3)return ~0u;
-    U mask=((const U *)a->ptr)[0x374/4];
-    if(mask>>20)return ~0u;
-    U live=1;
-    for(U base=32+2088;mask;base+=3168,mask>>=1){
-        if(mask&1)live|=(1u<<(base>>12))|(1u<<((base+3167)>>12));
-    }
-    // Include every explicit patch independently of the floor mask.
+// Game writes a complete SaveMeta and zero, one, or two complete floor records.
+// Never synthesize missing visits from stale bytes on the destination bank.
+static NOC int plan(const Request *r,U prior,U *mask,U *pages){
+    const Patch *p=r->patches;
+    if(!p||!r->count||r->count>3||p->off||p->bytes!=META||!p->ptr||
+       ((__UINTPTR_TYPE__)p->ptr&3))return 0;
+    U bits=((const U*)p->ptr)[0x374/4],patched=0,live=1;
+    if((bits&~ALL)||(prior&~bits))return 0;
     for(U j=1;j<r->count;j++){
-        U base=a[j].off+32, end=base+a[j].bytes;
-        for(U sec=base>>12;sec*4096<end;sec++)live|=1u<<sec;
+        if(!p[j].ptr||p[j].bytes!=FLOOR)return 0;
+        U f=0;
+        while(f<SLOTS && META+FLOOR*f!=p[j].off)f++;
+        if(f==SLOTS||!(bits&(1u<<f)))return 0;
+        patched|=1u<<f;
     }
-    return live;
+    if(bits&~(prior|patched))return 0;
+    for(U f=0;f<SLOTS;f++)if(bits&(1u<<f)){
+        U a=BODY+f*FLOOR;
+        live|=(1u<<(a>>12))|(1u<<((a+FLOOR-1)>>12));
+    }
+    *mask=bits;*pages=live;
+    return 1;
 }
-static NOC U whole(U b){
-    select_read(b);return FNV(BUS,65536,INIT);
+// Protect the previously accepted generation at both commit barriers.
+// With no accepted archive, the peer has no payload to validate. Retain
+// the stable header comparison, without looking at unowned flash contents.
+static NOC int peer_ok(const View *v,U b){
+    if(v->bank<0){
+        select_read(b);
+        return !COMPARE(BUS,(const B*)&v->h[b],sizeof(Header));
+    }
+    Header h;U floors;
+    return inspect(b,LENGTH,LEGACY,&h,&floors)&&floors==v->floors[b]&&
+           !COMPARE((V*)&h,(const B*)&v->h[b],sizeof h);
 }
-static NOC int same_page(U b,U offset,const B *p,U used){
+static NOC int same_page(U b,U base,B *p,U mask){
     for(U i=0;i<2;i++){
         select_read(b);
-        if(COMPARE(BUS+offset,p,used))return 0;
+        if(fragments(mask,base,base+4096,BUS+base,p,CHECK_BYTES,0))return 0;
     }
     return 1;
+}
+// Check all live body fragments, including partial first/last pages. With
+// no generated floors there is no body to read. Sector zero is checked
+// against RAM immediately before issue, and physically verified on write.
+static NOC int ready(U target,U mask,U firstsum,U expected){
+    if(!mask)return firstsum==expected;
+    U good=0;
+    for(U attempt=0;attempt<5;attempt++){
+        select_read(target);
+        U got=fragments(mask,4096,END,BUS+4096,0,HASH_ONLY,firstsum);
+        if(got!=expected)good=0;
+        else if(++good==2)return 1;
+    }
+    return 0;
 }
 static NOC int write_archive(const Request *r,Work *w){
     View v,q;Header h;
@@ -105,7 +172,8 @@ static NOC int write_archive(const Request *r,Work *w){
         valid|=q.mask;
         U why=910;
         if(v.mask==valid && q.mask==valid && v.bank==q.bank){
-            if(!COMPARE((V*)&v.h,(B*)&q.h,sizeof v.h))break;
+            if(!COMPARE((V*)&v.h,(B*)&q.h,sizeof v.h)&&
+               !COMPARE((V*)v.floors,(B*)q.floors,sizeof v.floors))break;
             why=911;
         }
         if(pass==4){STATUS=why;return 0;}
@@ -114,49 +182,30 @@ static NOC int write_archive(const Request *r,Work *w){
     int old=v.bank,copy=old>=0&&!r->reset;
     if(old<0&&(!r->reset||BACKUP)){STATUS=912;return 0;}
     U target=(old==0);
-    U peer=whole(target^1);
-    const U live=live_sectors(r);
-    // Walk once in logical order to hash, retain no full-bank mirror.
-    // Rebuild the header sector last, verifying it matches its first pass.
+    U prior=copy?v.floors[old]:0,mask,live;
+    if(!plan(r,prior,&mask,&live)){STATUS=926;return 0;}
+    // v131 is revalidated over its original full scope during migration.
+    U srcmask=copy&&v.h[old].version==LEGACY?ALL:prior;
+    U oldsum=copy?FNV((B*)&v.h[old]+4,12,INIT):INIT;
+    U hash=INIT,firstsum=INIT;
     Page *p=&w->page;
-    U boundary=4096,word0=0,hash=INIT,oldsum=INIT,firstsum=INIT;
-    if(copy)oldsum=FNV((B*)&v.h[old]+4,12,INIT);
     for(U step=0;step<=16;step++){
-        U sec=step&15;
-        U base=sec*4096;
-        // A continuous read covers the remaining unpatched source bytes.
-        // Keep the full original checksum, without selecting the same bank
-        // once for each unused page.
-        if(!(live>>sec)){
-            if(copy){
-                select_read(old);
-                oldsum=FNV(BUS+base,LENGTH+32-base,oldsum);
-            }
-            step=15;
-            continue;
-        }
+        U sec=step&15,base=sec*4096;
+        int active=!!(live&(1u<<sec));
+        if(!active&&srcmask!=ALL)continue;
+        for(U i=0;i<1024;i++)p->words[i]=0;
         if(copy){
             select_read(old);
-            COPY(BUS+base,p->b,4096);
-        }else{
-            for(U i=0;i<1024;i++)p->words[i]=0;
+            U got=fragments(srcmask,base,base+4096,BUS+base,p->b,COPY_HASH,oldsum);
+            if(step<16)oldsum=got;
         }
-        U first=sec?0:32, end=sec==15?n+32-base:4096;
-        if(copy&&step<16)oldsum=FNV(p->b+first,end-first,oldsum);
-        if(!(live&(1u<<sec))){
-            // Internal holes still participate in the expected checksum.
-            select_read(target);
-            hash=FNV(BUS+base,end,hash);
-            continue;
-        }
+        if(!active)continue;
         if(!sec){
-            p->h.magic=MAGIC;p->h.version=r->ver;p->h.len=n;
+            p->h.magic=MAGIC;p->h.version=SPARSE;p->h.len=n;
             p->h.gen=old<0?1:v.h[old].gen+1;
             p->words[5]=p->words[6]=p->words[7]=~0u;
-            word0=FNV(p->b+4,12,INIT);
-            if(!step)hash=word0;
         }
-        for(U i=end;i<4096;i++)p->b[i]=255;
+        if(sec==15)for(U i=END-base;i<4096;i++)p->b[i]=255;
         for(U j=0;j<r->count;j++){
             const Patch *a=r->patches+j;
             U lo=a->off+32,hi=lo+a->bytes;
@@ -164,42 +213,30 @@ static NOC int write_archive(const Request *r,Work *w){
             if(hi>base+4096)hi=base+4096;
             for(;pos<hi;pos++)p->b[pos-base]=a->ptr[pos-lo];
         }
-        if(step<16)hash=FNV(p->b+first,end-first,hash);
-        if(!step){firstsum=hash;continue;}
         if(sec){
-            boundary=base+end;
-            if(same_page(target,base,p->b,end))continue;
+            hash=fragments(mask,base,base+4096,p->b,0,HASH_ONLY,hash);
+            if(same_page(target,base,p->b,mask))continue;
         }else{
+            U seed=FNV(p->b+4,12,INIT);
+            U head=fragments(mask,0,4096,p->b,0,HASH_ONLY,seed);
+            if(p->words[MASK_AT/4]!=mask){STATUS=914;return 0;}
+            if(!step){firstsum=hash=head;continue;}
             if(copy&&oldsum!=v.h[old].hash){STATUS=913;return 0;}
-            if(FNV(p->b+32,4064,word0)!=firstsum){STATUS=914;return 0;}
-            // Require two consecutive matching passes. Both must match
-            // the expected active bytes. A miss breaks the pair. Re-read
-            // only, never erase a second time for a checksum mismatch.
-            U good=0;
-            for(U attempt=0;;attempt++){
-                select_read(target);
-                (void)ONE(BUS+4095); // Prime the byte immediately before the first body page.
-                if(FNV(BUS+4096,boundary-4096,firstsum)==hash){
-                    U seen=FNV(BUS+boundary,n+32-boundary,hash);
-                    if(good && seen==p->h.hash)break;
-                    p->h.hash=seen;
-                    good=1;
-                }else good=0;
-                if(attempt==4){STATUS=good?925:922;return 0;}
-            }
-            hash=p->h.hash;
-            if(whole(target^1)!=peer){STATUS=923;return 0;}
+            if(head!=firstsum){STATUS=914;return 0;}
+            if(!ready(target,mask,firstsum,hash)){STATUS=922;return 0;}
+            p->h.hash=hash;
+            if(!peer_ok(&v,target^1)){STATUS=923;return 0;}
         }
         if(!store_sector(target*16+sec,p->b))return 0;
     }
-    // Recover from a single failed final read only if two further reads
-    // independently validate the entire intended generation and checksum.
     for(U i=0;i<3;i++){
-        if(!inspect(target,n,r->ver,&h)||h.hash!=hash||h.gen!=p->h.gen){
+        U got;
+        if(!inspect(target,n,r->ver,&h,&got)||got!=mask||h.version!=SPARSE||
+           h.hash!=hash||h.gen!=p->h.gen){
             if(i){STATUS=915;return 0;}
         }else if(!i)break;
     }
-    if(whole(target^1)!=peer){STATUS=924;return 0;}
+    if(!peer_ok(&v,target^1)){STATUS=924;return 0;}
     BACKUP=0;STATUS=4;return 1;
 }
 static NOC int save_large(const Request *r){
@@ -215,9 +252,10 @@ static NOC int save_large(const Request *r){
 int flash_save_patch(U n,U ver,const Patch *patches,U count,int reset){
     U stack;
     __asm__ volatile("mov %0, sp":"=r"(stack));
-    if(stack<0x03007100u||stack>0x03007d00u){STATUS=901;return 0;}
+    // Reserve 5 KiB above the linker's 24 KiB FAST region for the save path.
+    if(stack<0x03007400u||stack>0x03007d00u){STATUS=901;return 0;}
     STATUS=903;
-    if(n!=LENGTH||ver!=131)return 0;
+    if(n!=LENGTH||ver!=LEGACY||!patches||!count||count>3)return 0;
     for(U i=0;i<count;i++)
         if(patches[i].off>n||patches[i].bytes>n-patches[i].off)return 0;
     Request r={patches,count,n,ver,reset};return save_large(&r);

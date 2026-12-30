@@ -25,7 +25,8 @@ for f in files:
  if digest in excluded_hashes:errors.append(str(rel)+': excluded reference data, including renamed copies')
  if 'source_assets' in rel.parts and f.suffix.lower() in {'.h','.cpp','.c','.inc'} and reference_allowlist.get(str(rel))!=digest:errors.append(str(rel)+': reference code needs provenance review')
  if f.is_symlink():errors.append(str(rel)+': symlink')
- if f.suffix.lower() not in allowed and f.name not in {'.gitignore','.gitattributes'} and not approved_binary:errors.append(str(rel)+': unapproved file type')
+ rfu_header = rel.parent == Path('game-source/src/rfu') and f.suffix == '.hpp'
+ if f.suffix.lower() not in allowed and not rfu_header and f.name not in {'.gitignore','.gitattributes'} and not approved_binary:errors.append(str(rel)+': unapproved file type')
  if any(x in rel.parts for x in ['generated','build','dist','ui_sources','fixtures']):errors.append(str(rel)+': private/generated path')
  if b'\0' in data and not approved_binary:errors.append(str(rel)+': binary content')
  if re.search(rb'ghp_[A-Za-z0-9]{25,}|github_pat_[A-Za-z0-9_]{30,}|sk-[A-Za-z0-9]{30,}|-----BEGIN (?:RSA |OPENSSH )?PRIVATE KEY-----',data):errors.append(str(rel)+': possible credential')

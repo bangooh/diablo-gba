@@ -173,6 +173,18 @@ static UI_FN __attribute__((minsize)) void menu_canvas_draw(void){
   }else{
    panel_center(p,top,71,menu_mode==4?menu_notice:session_hero?"Game closed":"Saved hero found",white,0);
    if(menu_mode==4&&flash_status&&flash_status!=4){char value[24],*end=quick_append(value,"Save code ");end=quick_number(end,flash_status);*end=0;panel_center(p,top,94,value,gold,0);}
+#ifdef DRED06
+   if(menu_mode==4&&flash_status>=1400000000u&&flash_status<1714096000u&&dred09_samples[2]){
+    for(unsigned pass=0;pass<2;pass++){
+     char buf[30],*w=quick_append(buf,pass?"COPY ":"BYTE ");
+     unsigned data=dred09_samples[pass];
+     for(unsigned j=0;j<8;j++)*w++="0123456789ABCDEF"[(data>>(28-4*j))&15];
+     w=quick_append(w," BAD ");
+     w=quick_number(w,(dred09_samples[2]>>(16*pass))&65535u);*w=0;
+     panel_center(p,top,109+12*pass,buf,white,1);
+    }
+   }
+#endif
    panel_center(p,top,139,"B: back  A: continue",white,1);
   }
   panel_stage(row);

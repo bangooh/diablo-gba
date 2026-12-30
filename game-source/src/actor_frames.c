@@ -151,7 +151,10 @@ THUMB_FN ROM_FN unsigned actor_frame_with_tiles(const uint8_t *clip,unsigned ind
   if(!p[0]||p[0]==4){
    if(p[1])return 0;
    if(!p[0]){if(bytes<4||lz_decode(p+4,destination,capacity)!=2048)return 0;}
-   else{for(unsigned i=0;i<512;i++)((uint32_t*)destination)[i]=0;if(xor_nibbles(p+4,bytes,destination)!=2048)return 0;}
+   else{for(unsigned i=0;i<512;i+=8){
+      uint32_t *row=(uint32_t*)destination+i;
+      row[0]=row[1]=row[2]=row[3]=row[4]=row[5]=row[6]=row[7]=0;
+   }if(xor_nibbles(p+4,bytes,destination)!=2048)return 0;}
    break;
   }
   if(bytes<4||!p[1])return 0;

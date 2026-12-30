@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile Diablo GBA 0.9.7.11 with the archived production build recipe.
+"""Compile Diablo GBA 0.9.8.0 with the archived production build recipe.
 
 Never runs asset packers or writes production src/, generated/, or build/.
 Unchanged generated inputs are read directly, and assets.s is emitted privately.
@@ -46,6 +46,14 @@ def main():
                    if isinstance(n, ast.Assign) and len(n.targets) == 1
                    and isinstance(n.targets[0], ast.Name)}
     flags = ast.literal_eval(assignments['flags']) + ['-DGRAPHICS_ASSETS']
+    # The discovery pass precedes actor-pool packing. It must not depend
+    # on the final private tile masks or a stale copy in the source tree.
+    if opts.objects_only:
+        flags.append('-DPERF_STAGE=1')
+    else:
+        subprocess.run([sys.executable, str(PROJECT / 'tools/actor_occupancy.py'),
+                        str(source), str(output)], check=True)
+        flags.extend(['-I', str(output)])
     sources = ast.literal_eval(assignments['sources'].body)
     assert all(name in sources for name in opts.recompile)
     env = os.environ.copy()
@@ -119,6 +127,15 @@ def main():
     subprocess.run(asset_command, check=True, env=env)
     commands.append(asset_command)
     objects.append(asset_object)
+    # The wireless transport uses the same ARM7TDMI ABI for both cartridges.
+    radio = output / 'w5radio.o'
+    radio_cmd = ['arm-none-eabi-g++', '-std=c++17', '-Os', '-mthumb',
+                 '-mcpu=arm7tdmi', '-fno-exceptions', '-fno-rtti',
+                 '-fno-unwind-tables', '-fno-threadsafe-statics', '-ffreestanding',
+                 '-c', str(source / 'src/w5radio.cpp'), '-o', str(radio)]
+    subprocess.run(radio_cmd, check=True, env=env)
+    commands.append(radio_cmd)
+    objects.append(radio)
     elf = output / 'diablo-gba-assets.elf'
     link_command = [opts.zig, 'cc', *flags, '-nostdlib', *map(str, objects),
                     '-Wl,-T,' + str(PROJECT / 'link.ld'), '-o', str(elf)]

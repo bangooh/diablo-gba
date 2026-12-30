@@ -151,3 +151,20 @@ void coop_sim_step(Game *g,const uint16_t keys[4]){
 #include "coop_cpu_party.inc"
 #include "coop_restart.inc"
 #include "coop_cpu_recall.inc"
+
+#include "w5.h"
+WLIST(coop,
+ WPART(coop_players),
+ WPART(coop_cpu_mask),
+ WPART(cpu_dead_ticks),
+ WPART(cpu_heal_ticks),
+ WPART(cpu_far_ticks),
+ WPART(cpu_stuck_ticks),
+ WPART(coop_members),
+ WPART(coop_active),
+ WPART(coop_campaign_active),
+ WPART(coop_ticks),
+ WPART(coop_campaign_epoch));
+void w5_cpu_clear(unsigned i){
+ cpu_far_ticks[i]=cpu_stuck_ticks[i]=cpu_dead_ticks[i]=cpu_heal_ticks[i]=0;
+}

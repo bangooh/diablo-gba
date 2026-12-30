@@ -80,6 +80,9 @@ static UI_FN void inventory_present(void){
  if(!(R16(0x04000000)&0x1000u)){
   while(R16(0x04000006)>=160){}while(R16(0x04000006)<160){}
  }
+#if PERF_P1
+ p1_last_limit=0;
+#endif
  dma(oam,(void*)0x07000000,1024);
  R16(0x04000000)=0x3240; /* BG1+OBJ, world/map hidden. */
  if(R16(0x04000006)<160)inventory_commit_overruns++;

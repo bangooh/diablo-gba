@@ -82,18 +82,20 @@ __attribute__((section(".text.ui"),target("thumb"),minsize)) void game_shortcut_
  * Dormant records neither collide nor attack: never create invisible attackers
  * when a player brings more monsters than the hardware sprite cache can show. */
 /* Runs every tick from ROM over all 112 actors: Thumb halves its opcode fetches. */
-void __attribute__((section(".text.ui"),noinline,target("thumb"))) game_activate_nearby(Game *g){
-    coop_enemy_invalidate();
+static inline __attribute__((always_inline,target("thumb"))) void activate_nearest(Game *g, unsigned multi){
+    /* In the solo pass player coordinates are invariant across the heap scan.
+     * Specialize the two loops rather than reloading co-op state per enemy. */
+    int px=g->x,py=g->y;
     /* A max heap keeps the worst selected candidate at the root. Packing the
      * stable actor index after the distance preserves the original lowest-ID
      * tie break without sorting/shifting the whole shortlist for each actor.
      * The heap is temporary; AI still visits actors in its original order. */
-    uint32_t nearest[12];unsigned count=0,limit=coop_active?4:8;
+    uint32_t nearest[8];unsigned count=0,limit=multi?4:8;
     for(unsigned i=0;i<MAX_ENEMIES;i++){
         if(!g->enemies[i].alive){g->enemy_attack[i]=0;continue;}
         g->enemies[i].alive=2;
-        int dx=g->enemies[i].x-g->x,dy=g->enemies[i].y-g->y;
-        int distance=coop_active?coop_distance(g->enemies[i].x,g->enemies[i].y):dx*dx+dy*dy;
+        int dx=g->enemies[i].x-px,dy=g->enemies[i].y-py;
+        int distance=multi?coop_distance(g->enemies[i].x,g->enemies[i].y):dx*dx+dy*dy;
         if(distance>=20000){g->enemy_attack[i]=0;continue;}
         uint32_t key=((uint32_t)distance<<8)|i;unsigned at;
         if(count<limit){
@@ -116,6 +118,10 @@ void __attribute__((section(".text.ui"),noinline,target("thumb"))) game_activate
     for(unsigned i=0;i<count;i++)g->enemies[nearest[i]&255].alive=1;
     /* Rejected/evicted and dead actors were reset in the same traversal.
      * Selected actors retain their exact counter without a second full scan. */
+}
+void __attribute__((section(".text.ui"),noinline,target("thumb"))) game_activate_nearby(Game *g){
+    coop_enemy_invalidate();
+    if(coop_active)activate_nearest(g,1);else activate_nearest(g,0);
 }
 #endif
 #ifndef GRAPHICS_ASSETS

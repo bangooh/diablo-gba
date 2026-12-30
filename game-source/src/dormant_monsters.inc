@@ -112,7 +112,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) void draw_dormant_monsters
   int wx=(m->x>>8)-32,wy=(m->y>>8)-63,foot=m->y>>8;
   actor_infra_tint=infravision_frame&&(closed_door_monster_hidden(i)||band);
   crowd_dormant_actor=(base==art->n&&anim==0)?(int)i:-1;
-  int slot=crowd_actor_frame(sprite_slot,base,m->dir,anim,frames,wx,wy,foot,&bank,1,band);
+  int slot=crowd_actor_frame(sprite_slot,base,m->dir,anim,frames,wx,wy,foot,&bank,-1,band);
   crowd_dormant_actor=-1;
   actor_infra_tint=0;
   if(slot>=0)add_obj(wx-cam_x,wy-cam_y,foot,slot*64,bank,0,3);

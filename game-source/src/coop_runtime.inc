@@ -34,9 +34,9 @@ static UI_FN void coop_scene_resume(void){
  draw(coop_render_frame);reveal_scene();link_diag_stage(LD_RUNNING);
 }
 static UI_FN int coop_save_session(void){
- CharacterState hero=coop_players[coop_id].hero;
- if(hero.hp<=0)hero.hp=game_character_max_hp(&hero);
- return coop_id?coop_campaign_personal_save(&hero):coop_campaign_host_save();
+ // The personal writer copies before normalizing HP. Do not retain an
+ // extra 832-byte copy across the guarded IWRAM Flash call.
+ return coop_id?coop_campaign_personal_save(&coop_players[coop_id].hero):coop_campaign_host_save();
 }
 static UI_FN void coop_leave_finish(unsigned saved,unsigned all_saved);
 static UI_FN __attribute__((minsize)) void coop_leave(unsigned coordinated){
@@ -97,7 +97,12 @@ static UI_FN void coop_depart(unsigned leaving){
   * which would also reset projectiles, monster AI and RNG on just one peer. */
  if(local){menu_mode=4;menu_notice="Saving...";panel_key=~0u;menu_draw();}
  link_diag_stage(LD_LEAVE_READY);if(!campaign_vote(1,0)){coop_pause("LINK LOST A SAVE EXIT");return;}
- link_diag_stage(LD_LEAVE_WRITE);unsigned saved=local?coop_save_session():1;
+ // DRED09 owns Timer 2 while programming. Match single-player writes:
+ // stop only this guest's audio, leave Timer 0 running for the handshake.
+ link_diag_stage(LD_LEAVE_WRITE);
+ if(local)audio_stop();
+ unsigned saved=local?coop_save_session():1;
+ if(local&&!saved)audio_start(audio_region_track(game.area,game_dungeon_depth()));
  uint16_t values[4];link_diag_stage(LD_LEAVE_ACK);
  if(!coop_wire_commit_frame((uint16_t)saved,values,0)){coop_pause("LINK LOST A SAVE EXIT");return;}
  unsigned removed=leaving&~coop_wire_members();
@@ -117,13 +122,16 @@ static UI_FN __attribute__((minsize)) void coop_enter(void){
  link_diag_start(link_state.role,link_state.members);link_diag_stage(LD_SAVE);
  coop_id=link_state.role;coop_members=link_state.members|coop_cpu_mask;coop_failed=0;coop_render_frame=0;coop_clock_valid=0;coop_clock_remainder=0;coop_video_valid=0;
  uint32_t previous_history[MONSTER_HISTORY_TYPES];for(unsigned i=0;i<MONSTER_HISTORY_TYPES;i++)previous_history[i]=monster_history[i];
- CharacterState local;
- if(save_read()){local=save_buffer.hero;for(unsigned i=0;i<MONSTER_HISTORY_TYPES;i++)monster_history[i]=saved_history(i);}
- else{link_diag_stage(LD_EMPTY);if(!coop_campaign_can_initialize()){link_diag_fault(LE_SAVE_INVALID,1,0);goto failed;}game_create_hero(&local,0);for(unsigned i=0;i<MONSTER_HISTORY_TYPES;i++)monster_history[i]=0;}
+ // No extra stack frame across DRED09's 5 KiB reservation. The tail is
+ // unused between the local save read and character import.
+ _Static_assert(CAMPAIGN_SCRATCH_OFFSET+sizeof(CampaignScratch)+sizeof(CharacterState)<=sizeof(load_buffer),"party staging capacity");
+ CharacterState *local=(CharacterState*)((uint8_t*)load_buffer+CAMPAIGN_SCRATCH_OFFSET+sizeof(CampaignScratch));
+ if(save_read()){*local=save_buffer.hero;for(unsigned i=0;i<MONSTER_HISTORY_TYPES;i++)monster_history[i]=saved_history(i);}
+ else{link_diag_stage(LD_EMPTY);if(!coop_campaign_can_initialize()){link_diag_fault(LE_SAVE_INVALID,1,0);goto failed;}game_create_hero(local,0);for(unsigned i=0;i<MONSTER_HISTORY_TYPES;i++)monster_history[i]=0;}
  R16(0x04000100)=0;R16(0x04000102)=0x0083;
  link_diag_stage(LD_SYNC);
  if(!coop_wire_begin(coop_id,link_state.members))goto failed;
- int result=coop_campaign_enter(&local);
+ int result=coop_campaign_enter(local);
  if(!result)goto failed;
  quick_mode=quick_blocked=inventory_command=0;coop_control_command=0;shop_cancel_pending();coop_region_clear();
  map_visible=menu_mode=0;active_game=session_hero=1;link_diag_stage(LD_SCENE);link_diag.screen=0;coop_scene_resume();
@@ -251,7 +259,11 @@ static UI_FN void coop_run_frame(unsigned held,unsigned pressed){
  int exchange=coop_exchange_commands((uint16_t)held,keys);
  profile_time(2,profile_link);
  unsigned profile_sim=audio_game_clock();
- if(exchange==3){coop_clock_valid=coop_clock_remainder=0;draw(coop_render_frame);frame_commit();hud_text(2,17,"PARTY UPDATED");return;}
+ if(exchange==3){
+  coop_clock_valid=coop_clock_remainder=coop_video_valid=0;
+  if(!menu_mode&&!quick_mode){draw(coop_render_frame);frame_commit();hud_text(2,17,"PARTY UPDATED");}
+  return;
+ }
  if(!exchange){
   coop_pause("LINK PAUSED A SAVE EXIT");return;
  }

@@ -1,4 +1,4 @@
-# Diablo GBA 0.9.7.11 source distribution — English / Korean
+# Diablo GBA 0.9.8.0 source distribution — English / Korean
 
 ## English
 
@@ -18,6 +18,16 @@ are not included. The 7×7 font is stored in 8×8 cells. Existing font attributi
 notices are preserved.
 
 ### Version history
+
+#### 0.9.8.0
+
+**Multiplayer with a Game Link Cable or GBA Wireless Adapters**
+
+- Start a game on your own with **A** and let others join later with **START**. **SELECT** tries to reclaim a disconnected slot. **R** starts a game with three CPU companions.
+- Each player sees their own attack target highlighted. The menu shows **WIRELESS** when it detects an adapter. **LINK CABLE** is the default even with no cable attached.
+- Back up saves and use 0.9.8.0 on all systems. Standard checks active save data and skips unvisited floors. EZ4 retains banked SRAM. Saving on Omega DE Rev. B remains under investigation.
+
+See [release notes](docs/RELEASE-0.9.8.0.md) and [build instructions](docs/BUILDING.md).
 
 #### 0.9.7.11
 
@@ -228,6 +238,16 @@ DevilutionX와 team Mupung에 특별히 감사드립니다.
 7×7 폰트는 8×8 셀에 저장됩니다. 폰트의 기존 출처 고지는 유지합니다.
 
 ### 버전별 변경 내용
+
+#### 0.9.8.0
+
+**링크 케이블 및 GBA 무선 어댑터 멀티플레이**
+
+- **A**로 혼자 방을 열면 다른 플레이어가 **START**로 진행 중에 참가할 수 있습니다. **SELECT**로 연결이 끊긴 자리에 재접속하거나 **R**로 CPU 동료 세 명과 시작할 수 있습니다.
+- 각 화면에는 자신의 공격 대상만 강조됩니다. 무선 어댑터를 감지하면 **WIRELESS**가 표시됩니다. 케이블을 연결하지 않은 상태에서도 기본 표시는 **LINK CABLE**입니다.
+- 기존 저장 파일을 백업하고 모든 기기에서 0.9.8.0을 사용하세요. Standard는 미방문 층을 제외한 활성 저장 데이터를 검증합니다. EZ4는 기존 뱅크 SRAM 방식을 유지합니다. Omega DE Rev. B 저장 문제는 조사 중입니다.
+
+[릴리즈 노트](docs/RELEASE-0.9.8.0.md)와 [빌드 안내](docs/BUILDING.md)를 확인하세요.
 
 #### 0.9.7.11
 

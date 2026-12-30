@@ -73,7 +73,25 @@ kimage:
 .org kimage+160
  mrs r0,cpsr
  bx lr
-.org kimage+184
+.org kimage+168
+.thumb
+ // r0=target, r1=value, r2=command. All four save-bus writes run from
+ // IWRAM, with no ROM fetch or interrupt between unlock and data.
+ push {r4,r5}
+ ldr r3,4f
+ ldr r4,5f
+ movs r5,#0xaa
+ strb r5,[r3]
+ movs r5,#0x55
+ strb r5,[r4]
+ strb r2,[r3]
+ strb r1,[r0]
+ pop {r4,r5}
+ bx lr
+.balign 4
+4: .word 0x0e005555
+5: .word 0x0e002aaa
+.org kimage+216
 tick: .word 0
 chain: .word 0
 

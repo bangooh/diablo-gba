@@ -37,6 +37,7 @@ static UI_FN __attribute__((target("thumb"),minsize)) int coop_exchange_commands
  unsigned control=0;
  int wire=coop_wire_input(held,keys,hash,local!=0,&control);
  if(!wire)return 0;
+ if(wire==W5_JOIN)return 3;
  if(wire>=16)return coop_roster_check((unsigned)wire&15)?3:0;
  if(control&&!coop_wire_frame((uint16_t)local,commands,hash))return 0;
  if(keys[coop_id]!=(held&4095)||commands[coop_id]!=local)return 0;

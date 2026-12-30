@@ -53,9 +53,9 @@ void coop_wire_park(void);
 int coop_wire_begin(unsigned id,unsigned members);
 int coop_wire_input(uint16_t local,uint16_t values[4],uint16_t hash,unsigned pending,unsigned *control);
 int coop_wire_frame(uint16_t local,uint16_t values[4],uint16_t hash);
-/* Host-only bulk payload, <=256 bytes; block CRC, bounded LZ and retry. */
+/* Host-only bulk payload, <=256 bytes. Fragment CRC, bounded LZ and retry. */
 int coop_wire_block(void *data,unsigned bytes);
-/* Host Flash commits may exceed the ordinary3.66-second cable deadline. */
+/* Flash commits use the extended wait budget. */
 int coop_wire_commit_frame(uint16_t local,uint16_t values[4],uint16_t hash);
 void coop_wire_end(void);
 /* Called only after every peer has received the final save-result frame. */

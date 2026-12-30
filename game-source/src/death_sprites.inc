@@ -11,6 +11,7 @@ _Static_assert(COOP_DEATH_STAGE_OFFSET+COOP_DEATH_LIMIT*4096<=10*2048,"corpse/he
 static UI_FN uint8_t *death_sprite_buffer(unsigned slot){
  return coop_active?DEATH_SPRITE_STAGE+COOP_DEATH_STAGE_OFFSET+(slot-DEATH_SPRITE_STATE->first)*2048:DEATH_SPRITE_STAGE+(slot-1)*2048;
 }
+#include "coop_focus_death.inc"
 static UI_FN void death_sprite_palette(void){
  if(!DEATH_SPRITES||game.area)return;
  DeathSprites *s=DEATH_SPRITE_STATE;
@@ -30,6 +31,7 @@ static UI_FN void death_sprite_palette(void){
    unsigned distance=r*r+g*g+v*v;if(distance<best){best=distance;at=j;}
   }map[i]=(uint8_t)at;
  }
+ if(coop_active)focus_protect_deaths(map);
  for(unsigned band=1;band<4;band++)for(unsigned i=0;i<256;i++)map[band*256+i]=i?map[light_bg[i]]:0;
 }
 static UI_FN int death_sprite_visible(const Motion *m){
@@ -102,7 +104,10 @@ static inline unsigned death_pixel(unsigned x,unsigned y){return (y/8*8+x/8)*64+
 /* Expand the sparse frame straight into hardware tile order. No linear 4K
  * copy or transpose, and the four BG decode slots remain available to overflow. */
 THUMB_FN static UI_FN void death_sprite_decode(unsigned frame,uint8_t *out,const uint8_t *lut){
- for(unsigned i=0;i<1024;i++)((uint32_t*)out)[i]=0;
+ for(unsigned i=0;i<1024;i+=8){
+  uint32_t *row=(uint32_t*)out+i;
+  row[0]=row[1]=row[2]=row[3]=row[4]=row[5]=row[6]=row[7]=0;
+ }
  const uint8_t *picture=asset_floor_decals+((const uint32_t*)asset_floor_decals)[frame+1];
  const uint8_t *body=asset_floor_decals+*(const uint32_t*)(picture+8),*palette=asset_floor_decals+*(const uint32_t*)(picture+4);
  const uint16_t *rows=(const uint16_t*)body;unsigned bits=picture[2],mask=(1u<<bits)-1;
@@ -149,9 +154,10 @@ THUMB_FN static UI_FN void death_sprite_cached_decode(unsigned frame,uint8_t *ou
  dma(raw,out,2048);dma(raw+2048,out+2048,2048);
 }
 THUMB_FN static UI_FN void death_sprite_mask(uint8_t *pixels,int wx,int wy,int foot,unsigned start){
+ const int x0=wx>>3,y0=wy>>3,l=cam_x>>3,r=(cam_x+239)>>3,t=cam_y>>3,b=(cam_y+159)>>3;
  for(int ty=0;ty<8;ty++)for(int tx=0;tx<8;tx++){
-  int x=render_tile(wx)+tx,y=render_tile(wy)+ty;
-  if(x<render_tile(cam_x)||x>render_tile(cam_x+239)||y<render_tile(cam_y)||y>render_tile(cam_y+159)){
+  int x=x0+tx,y=y0+ty;
+  if(x<l||x>r||y<t||y>b){
    for(unsigned row=0;row<8;row++){uint32_t *p=(uint32_t*)(pixels+(ty*8+tx)*64+row*8);p[0]=p[1]=0;}continue;
   }
   unsigned id=render_slot(x,y);if(depth_max[id]<=(unsigned)foot)continue;
@@ -209,6 +215,15 @@ static UI_FN uint8_t *actor_stage_buffer(unsigned slot){
  if(slot<=7)return (uint8_t*)load_buffer+12288+(slot-5)*2048;
  return DEATH_SPRITE_STAGE+(slot-8)*2048;
 }
+/* Direct sources remain pinned by d_raw_ref until the pending frame commits.
+ * Only use this path for live, fully unmodified, nonempty solo images. Empty
+ * actors can be discarded and their slot unpinned before the corpse pass. */
+static uint16_t pending_raw;
+static UI_FN const uint8_t *actor_pending_source(unsigned slot){
+ if(pending_raw&(1u<<slot))
+  return (const uint8_t*)town_map+DUNGEON_LAYOUT_OFFSET+MAP_W*MAP_H*2+(unsigned)d_raw_ref[slot]*2048;
+ return actor_stage_buffer(slot);
+}
 THUMB_FN static UI_FN int death_sprite_stage_actor(unsigned slot,const void *pixels,const uint32_t changed[2]){
  if(!DEATH_SPRITES||game.area||slot>=13)return 0;
  DeathSprites *s=DEATH_SPRITE_STATE;
@@ -222,10 +237,30 @@ THUMB_FN static UI_FN int death_sprite_stage_actor(unsigned slot,const void *pix
   tiles+=actor_tile_count(bits);runs+=actor_tile_count(starts);
  }
  /* Fragmented tiny transfers cost more than a bounded full-slot DMA. */
+#if PERF_P2
+ /* Bound the run count like the full-slot fallback, but keep each half
+  * inside its first and last required tile. changed includes erasures. */
+ for(unsigned h=0;h<2;h++){
+  unsigned b=changed[h];
+  if((runs>4||tiles>32)&&b){
+   unsigned m=b;m|=m>>1;m|=m>>2;m|=m>>4;m|=m>>8;m|=m>>16;
+   b=m&~((b&-b)-1u);
+  }
+  D_STAGE_TILES[slot][h]=b;
+ }
+#else
  D_STAGE_TILES[slot][0]=(runs>4||tiles>32)?~0u:changed[0];
  D_STAGE_TILES[slot][1]=(runs>4||tiles>32)?~0u:changed[1];
+#endif
  /* load_town_frame masks dungeon actors in place in this buffer already. */
- if(pixels!=actor_stage_buffer(slot))dma(pixels,actor_stage_buffer(slot),2048);
+ pending_raw&=(uint16_t)~(1u<<slot);
+ if(pixels!=actor_stage_buffer(slot)){
+  unsigned ref=d_raw_ref[slot];
+  if(!coop_active&&slot<11&&ref<13&&(D_RAW_TILES[ref][0]|D_RAW_TILES[ref][1])&&
+     pixels==(const uint8_t*)town_map+DUNGEON_LAYOUT_OFFSET+MAP_W*MAP_H*2+ref*2048)
+    pending_raw|=(uint16_t)(1u<<slot);
+  else dma(pixels,actor_stage_buffer(slot),2048);
+ }
  s->pending|=(uint16_t)(1u<<slot);return 1;
 }
 /* The caller admits this commit within a size-bounded VBlank window and follows it with palette
@@ -263,7 +298,7 @@ THUMB_FN static UI_FN void death_sprite_commit_one(unsigned slot){
  DeathSprites *s=DEATH_SPRITE_STATE;
  if(slot>=11){effect_tiles_commit_range(16+(slot-11)*16,32+(slot-11)*16);s->pending&=(uint16_t)~(1u<<slot);return;}
  unsigned corpse=s->count&&slot>=s->first&&slot<s->first+s->count*2;
- const uint8_t *pixels=corpse?death_sprite_buffer(slot):actor_stage_buffer(slot);
+ const uint8_t *pixels=corpse?death_sprite_buffer(slot):actor_pending_source(slot);
  dma(pixels,(void*)(0x06010000+slot*2048),2048);
  s->pending&=(uint16_t)~(1u<<slot);
 }
@@ -274,7 +309,7 @@ THUMB_FN static UI_FN void death_sprite_commit_tiles(void){
  for(unsigned slot=0;slot<13;slot++)if(s->pending&(1u<<slot)){
   if(slot>=11){death_sprite_commit_one(slot);continue;}
   unsigned corpse=s->count&&slot>=s->first&&slot<s->first+s->count*2;
-  const uint8_t *pixels=corpse?death_sprite_buffer(slot):actor_stage_buffer(slot);
+  const uint8_t *pixels=corpse?death_sprite_buffer(slot):actor_pending_source(slot);
   if(corpse)dma(pixels,(void*)(0x06010000+slot*2048),2048);
   else for(unsigned h=0;h<2;h++){
    unsigned bits=D_STAGE_TILES[slot][h];
@@ -297,6 +332,7 @@ static UI_FN void death_sprite_commit_end(void){
   if(s->commit_start<160||s->commit_end<s->commit_start||s->commit_end>=228)s->overruns++;
   s->pending=0;
  }
+ pending_raw=0;
  s->displayed=0;
  for(unsigned n=0;n<s->count;n++)s->displayed|=(uint16_t)(3u<<(s->first+n*2));
 }

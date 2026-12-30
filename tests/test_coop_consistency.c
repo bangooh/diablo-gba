@@ -58,7 +58,9 @@ static void info_item(const Item *it,unsigned n){info_add("ITEM");}
 #define link_diag_stage(n)
 #define coop_pause(s) assert(0)
 #define campaign_vote(a,b) 1
-#define audio_stop()
+static unsigned audio_stops,audio_restarts;
+#define audio_stop() (++audio_stops)
+#define audio_start(track) (++audio_restarts)
 #define coop_scene_resume() assert(0)
 #define link_diag_end_screen(a,b) assert(0)
 static unsigned menu_mode,menu_choice,quick_mode,frame_state,panel_key;
@@ -131,6 +133,7 @@ static void check_retry(void){
  for(coop_id=0;coop_id<2;coop_id++){
   coop_depart(2);coop_checksum(&game);
   assert(before==coop_hash&&!removed&&!left);
+  assert(audio_stops==coop_id&&audio_restarts==coop_id);
  }
  coop_id=1;assert(menu_mode==4&&strstr(menu_notice,"retry"));
  retry_key(KEY_B);assert(menu_mode==1&&menu_choice==1&&!coop_control_command);
@@ -138,6 +141,8 @@ static void check_retry(void){
  coop_depart(2);retry_key(KEY_A);
  assert(coop_control_command==(15u<<6)+1&&coop_control_token==coop_campaign_epoch);
  save_ok=1;coop_depart(2);assert(removed==2&&left==1);
+ /* Four guest save attempts plus successful exit cleanup. */
+ assert(audio_stops==5&&audio_restarts==3);
 }
 
 static void check_effects(void){

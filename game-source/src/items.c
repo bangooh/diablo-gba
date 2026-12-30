@@ -529,3 +529,8 @@ int game_skill_item(Game *g,unsigned index){
  }
  game_items_update(g);return INV_OK;
 }
+
+#include "w5.h"
+WLIST(items,
+ WPART(drag_index),
+ WPART(drag_signature));

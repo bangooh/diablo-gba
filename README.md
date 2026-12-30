@@ -1,4 +1,4 @@
-# Diablo GBA — source distribution (0.9.7.11)
+# Diablo GBA — source distribution (0.9.8.0)
 
 ## Introduction
 
@@ -16,6 +16,16 @@ Game artwork, sound, music, videos, ROMs and save fixtures are not included.
 Repository: https://github.com/bangooh/diablo-gba
 
 ## Version history
+
+### 0.9.8.0
+
+**Multiplayer with a Game Link Cable or GBA Wireless Adapters**
+
+- Start a game on your own with **A** and let others join later with **START**. **SELECT** tries to reclaim a disconnected slot. **R** starts a game with three CPU companions.
+- Each player sees their own attack target highlighted. The menu shows **WIRELESS** when it detects an adapter. **LINK CABLE** is the default even with no cable attached.
+- Back up saves and use 0.9.8.0 on all systems. Standard checks active save data and skips unvisited floors. EZ4 retains banked SRAM. Saving on Omega DE Rev. B remains under investigation.
+
+See [release notes](docs/RELEASE-0.9.8.0.md) and [build instructions](docs/BUILDING.md).
 
 ### 0.9.7.11
 

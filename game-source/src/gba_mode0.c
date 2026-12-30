@@ -1,5 +1,6 @@
 #include "game.h"
 #include "performance_options.h"
+#include "perf123.h"
 #include "../generated/ai_specials.h"
 #include "../generated/skeleton_spawn.h"
 #include "world.h"
@@ -74,6 +75,9 @@ static const HitArt monster_special_art[MONSTER_TYPES]={
 #define R16(a) (*(volatile uint16_t *)(a))
 #define R32(a) (*(volatile uint32_t *)(a))
 Game game;
+#ifdef DRED06
+volatile uint32_t dred09_samples[3] __attribute__((section(".bss.d9")));
+#endif
 volatile uint32_t graphics_frames;
 volatile uint32_t scene_loads;
 /* D8 host-readable profiling, Timer0 ticks (1024 CPU cycles). No HUD writes. */
@@ -199,6 +203,12 @@ static Motion motion[MAX_ENEMIES+1],coop_motion[4];
 enum { TOWN_MAP_NPC_OAM=52, TOWN_ACTOR_OAM=64 };
 _Static_assert(TOWN_MAP_NPC_OAM+NPC_COUNT<=TOWN_ACTOR_OAM,"town minimap markers overlap actors");
 static uint16_t oam[128*4] __attribute__((aligned(4)));
+#if PERF_P1
+static uint8_t p1_last_limit;
+#if PERF_P3
+static uint8_t p3_list_ready;
+#endif
+#endif
 static Obj objects[84];
 static int object_count,cam_x,cam_y;
 static unsigned quest_tile_ready;
@@ -306,6 +316,7 @@ static UI_FN void monster_palette_load(void);
 static unsigned infravision_frame, actor_infra_tint;
 /* Filled by visible_actors_collect() (dormant_monsters.inc) once per draw. */
 static uint8_t visible_actors[MAX_ENEMIES+1],visible_actor_count;
+#include "coop_focus.inc"
 #include "actor_palette.inc"
 #include "water_palette.inc"
 static uint8_t globe_colors[GLOBE_COLORS],globe_levels[2];
@@ -484,6 +495,9 @@ static UI_FN void unpack_large_font(void){
 }
 #include "info_spacing.inc"
 static UI_FN void hud_font_mode(unsigned transparent){
+#if PERF_P1
+    if(!transparent)p1_last_limit=0;
+#endif
  if(!transparent)info_stream_stop();
  if(hud_transparent==transparent)return;
  /* Hide shared cells before menu titles overwrite the mask/map graphics. */
@@ -504,6 +518,9 @@ static unsigned loading_screen_active;
 /* Forced blank produces WHITE on GBA/VBA-M. Keep a black backdrop instead,
  * with all layers disabled and darkening held until complete graphics exist. */
 static UI_FN void display_black(void){
+#if PERF_P1
+    p1_last_limit=0;
+#endif
     info_stream_stop();
     lighting_hardware_stop();
     unsigned line;do{line=R16(0x04000006);}while(line<160||line>=227);
@@ -1022,6 +1039,12 @@ enum { COOP_TERRAIN_STAGE_TILES=240 };
 /* Corpses stop at OBJ slot10. The last4KiB may be borrowed only after
  * floor composition; invalidate floor-cache key5 before borrowing it. */
 #define FRAME_MAP ((uint16_t*)(DEATH_SPRITE_STAGE+11*2048))
+#if PERF_P3
+/* Stage short BG0 updates after all drawing. The same scratch block is
+ * available through commit. Larger batches retain the full map fallback. */
+enum {P3_CAP=64};
+_Static_assert(2+3*P3_CAP<=1024,"BG delta exceeds borrowed map");
+#endif
 #define COOP_TERRAIN_INDEX (DEATH_SPRITE_STAGE+5*2048)
 _Static_assert(COOP_TERRAIN_STAGE_TILES*66<=4*4096,"co-op terrain stage capacity");
 THUMB_FN static UI_FN void terrain_stage(unsigned slot,const void *pixels,unsigned invalid_raw){
@@ -1218,6 +1241,18 @@ static UI_FN void reset_visuals(void){
     last_hud_tick=0xffffffffu;
     automap_prime();
 }
+static UI_FN void w5_visuals(void){
+    item_appearance_reset();
+    ++crowd_mask_epoch;
+    map_last_x=-1;map_pending=0;map_init=1;
+    place(&motion[0],game.x,game.y);
+    for(int i=0;i<MAX_ENEMIES;i++)place(&motion[i+1],game.enemies[i].x,game.enemies[i].y);
+    for(int i=0;i<13;i++){last_frame[i]=-1;last_asset[i]=0;last_dir[i]=-1;d_raw_base[i]=0;d_raw_ref[i]=255;}
+    for(int i=0;i<4;i++)raw_base[i]=0;
+    raw_next=0;actor_unmasked_slots=actor_clear_slots=actor_hidden_slots=0;
+    last_hud_tick=0xffffffffu;
+    automap_prime();
+}
 /* Measured <0.06% of time: ROM, to leave IWRAM for the co-op item cache. */
 static __attribute__((section(".text.ui"))) void add_obj(int x,int y,int depth,int tile,int pal,int shape,int size){
     if(x<-64||x>=240||y<-80||y>=160)return;
@@ -1229,14 +1264,29 @@ THUMB_FN static UI_FN unsigned actor_clear_geometry(int wx,int wy,int foot){
     int left=wx>cam_x?wx:cam_x,top=wy>cam_y?wy:cam_y;
     int right=wx+64<cam_x+240?wx+64:cam_x+240,bottom=wy+64<cam_y+160?wy+64:cam_y+160;
     if(left>=right||top>=bottom)return 1;
-    left=render_tile(left);right=render_tile(right-1);top=render_tile(top);bottom=render_tile(bottom-1);
+    left>>=3;right=(right-1)>>3;top>>=3;bottom=(bottom-1)>>3;
     unsigned row=render_row(top),first=render_column(left);
+    /* The clipped rectangle is fully inside the 31x21 ring owned by
+     * stream_dungeon, completed before the actor pass. If a row has been
+     * invalidated since, retain the exact tag test for that row. */
+#if PERF_TERRAIN_ROWS
+    const unsigned check_tags=terrain_dirty_rows!=0;
+#else
+    const unsigned check_tags=1;
+#endif
     for(int y=top;y<=bottom;y++){
         unsigned col=first;
-        for(int x=left;x<=right;x++){
-            unsigned id=row+col;
-            if(ring_x[id]!=x||ring_y[id]!=y||depth_max[id]>foot)return 0;
-            if(++col==31)col=0;
+        if(check_tags){
+            for(int x=left;x<=right;x++){
+                unsigned id=row+col;
+                if(ring_x[id]!=x||ring_y[id]!=y||depth_max[id]>foot)return 0;
+                if(++col==31)col=0;
+            }
+        }else{
+            for(int x=left;x<=right;x++){
+                if(depth_max[row+col]>foot)return 0;
+                if(++col==31)col=0;
+            }
         }
         row+=31;if(row==WORLD_TILES)row=0;
     }
@@ -1362,6 +1412,26 @@ static __attribute__((noinline)) void actor_mask_and_light(uint8_t *pixels,uint3
     }
     lighting_actor(pixels,band,bank,tiles);
 }
+#if PERF_P2
+#include <p2_occupancy.inc>
+/* Linked clip addresses stay sorted. Missing clips keep the conservative
+ * full mask. The generated masks include all nonzero pixels before clipping. */
+THUMB_FN static UI_FN void p2_tiles(const uint8_t *clip,unsigned frame,uint32_t *tiles){
+ unsigned lo=0,hi=sizeof(p2_clips)/sizeof(p2_clips[0]);
+ while(lo<hi){
+  unsigned mid=(lo+hi)>>1;
+  const uint8_t *key=p2_clips[mid].clip;
+  if(key==clip){
+   if(frame<p2_clips[mid].count){
+    unsigned index=p2_index[p2_clips[mid].first+frame];
+    tiles[0]=p2_mask[index][0];tiles[1]=p2_mask[index][1];
+   }
+   return;
+  }
+  if((uintptr_t)key<(uintptr_t)clip)lo=mid+1;else hi=mid;
+ }
+}
+#endif
 static unsigned load_town_frame(int slot,const uint8_t *base,int dir,int frame,int count,int wx,int wy,int foot,unsigned bank,unsigned band){
     if(!game.area&&slot>0&&infravision_frame)band=actor_infra_tint?2:0;
     unsigned display_bank=band==2?5:actor_palette_resolve(bank,&band);
@@ -1371,6 +1441,8 @@ static unsigned load_town_frame(int slot,const uint8_t *base,int dir,int frame,i
      * no removed pixels and the newly visible geometry cannot cover it. */
     if(clear&&(actor_unmasked_slots&(1u<<slot))&&light_actors[slot]==band&&light_banks[slot]==bank&&last_asset[slot]==base&&last_dir[slot]==dir&&last_frame[slot]==frame)goto actor_ready;
     uint32_t tiles[2]={~0u,~0u};
+    /* Town actors are masked in place. The native decoder already filters
+     * these frames. Avoid ROM lookups during visible scanout. */
     if(game.area)actor_frame_tiles(base,(unsigned)(dir*count+frame),tiles);
     unsigned unknown=last_frame[slot]<0||last_asset[slot]!=base;
     if(!game.area){
@@ -1388,6 +1460,9 @@ static unsigned load_town_frame(int slot,const uint8_t *base,int dir,int frame,i
             uint8_t *dst=(uint8_t*)town_map+DUNGEON_LAYOUT_OFFSET+MAP_W*MAP_H*2+cached*2048;
             d_raw_base[cached]=0;
             if(actor_frame_with_tiles(base,(unsigned)(dir*count+frame),dst,2048,load_buffer+ACTOR_SCRATCH_WORD,lz_word(base)==0x33525053u?asset_lightning_frame_pool:asset_hero_frame_pool,asset_hero_frame_pool,tiles)!=2048)return display_bank;
+#if PERF_P2
+            if((tiles[0]&tiles[1])==~0u)p2_tiles(base,(unsigned)(dir*count+frame),tiles);
+#endif
             D_RAW_TILES[cached][0]=tiles[0];D_RAW_TILES[cached][1]=tiles[1];
             d_raw_base[cached]=base;d_raw_dir[cached]=dir;d_raw_frame[cached]=frame;
         }
@@ -1794,7 +1869,7 @@ typedef struct {uint16_t keys[EFFECT_TILE_SLOTS],tiles[EFFECT_TILE_SLOTS];unsign
 /* Plans retain the spell identity even when the atlas budget chooses its
  * independently source-reduced16px form. Never substitute another spell. */
 static UI_FN unsigned spell_image(unsigned cls,unsigned frame){return (cls<<8)|((frame/3)%spell_effect_geometry[cls].frames+1);}
-THUMB_FN static __attribute__((noinline)) void effect_plan_add(EffectPlan *p,unsigned image){
+THUMB_FN static UI_FN void effect_plan_add(EffectPlan *p,unsigned image){
  if(!image)return;for(unsigned i=0;i<p->count;i++)if(p->keys[i]==image)return;
  if(p->count<(game.area?10:EFFECT_TILE_SLOTS))p->keys[p->count++]=(uint16_t)image;
 }
@@ -1804,7 +1879,7 @@ static UI_FN void effect_plan_spell(EffectPlan *p,unsigned image){
   if(p->count+missing<=(game.area?10:EFFECT_TILE_SLOTS)){for(unsigned j=0;j<n;j++)effect_plan_add(p,((first+j)<<8)|(image&255));return;}}
  effect_plan_add(p,image);
 }
-THUMB_FN static __attribute__((noinline)) unsigned effect_plan_tile(const EffectPlan *p,unsigned image){
+THUMB_FN static UI_FN unsigned effect_plan_tile(const EffectPlan *p,unsigned image){
  for(unsigned i=0;i<p->count;i++)if(p->keys[i]==image)return p->tiles[i];return EFFECT_TILE_NONE;
 }
 static UI_FN void effect_plan_commit(EffectPlan *p){
@@ -2082,10 +2157,19 @@ THUMB_FN static UI_FN void prop_frames_prepare(void){
   [PROP_BURNING_CROSS]=1,[PROP_GOAT_SHRINE]=1,[PROP_BRAZIER]=1,[PROP_WATER_CANDLE]=1,
   [PROP_VILE_CIRCLE]=1,[PROP_STORY_BOOK]=1,[PROP_VALOR_PEDESTAL]=1
  };
- for(unsigned i=0;i<MAX_PROPS;i++)if(game.props[i].kind){
-  const Prop *p=&game.props[i];unsigned key=p->x|((unsigned)p->y<<8)|((unsigned)p->kind<<16)|((unsigned)p->state<<24);
-  unsigned previous=prop_cached(i);
-  if(previous!=511&&D_PROP_KEYS[i]==key&&!dynamic[p->kind])continue;
+ _Static_assert(sizeof(Prop)==4&&__builtin_offsetof(Game,props)%4==0,"GBA prop keys");
+ for(unsigned i=0;i<MAX_PROPS;i++){
+  const Prop *p=&game.props[i];uint32_t key;
+  __builtin_memcpy(&key,__builtin_assume_aligned(p,4),4);
+  unsigned kind=(key>>16)&255;
+  if(!kind)continue;
+  /* 511 is the sole invalid cache value. 255 as a low byte takes the
+   * complete test below. Dynamic props still run every animation tick. */
+  if(!dynamic[kind]&&D_PROP_KEYS[i]==key&&prop_draw_frames[i]!=255)continue;
+  /* Same 9-bit key as prop_cached, within Thumb to avoid a per-prop
+   * ARM/Thumb interworking call on the common unchanged-prop path. */
+  unsigned previous=prop_draw_frames[i]|(((prop_high[i>>3]>>(i&7))&1u)<<8);
+  if(previous!=511&&D_PROP_KEYS[i]==key&&!dynamic[kind])continue;
   if(game_prop_is_door(p->kind)&&D_PROP_KEYS[i]!=key)closed_door_cull_valid=0;
   #if PERF_PROP_STAGGER || PERF_OFFSCREEN_PROPS
   /* Only decorative animation may wait. A state change is immediate.
@@ -2120,9 +2204,31 @@ THUMB_FN static UI_FN void frame_prepare_commit(void){
  frame_deadline=(uint16_t)(frame_oversized?160:last-lines);
  if(!game.area&&n){
   FLOOR_EXTRA_KEYS[5]=65535;
+#if PERF_P3
+  p3_list_ready=0;
+  if(n<=P3_CAP){
+   unsigned jobs=0,slots=0;
+   for(unsigned i=0;i<WORLD_TILES;i++)if(light_tiles[i]&32){
+    unsigned index=(ring_y[i]&31)*32+(ring_x[i]&31),tile=world_tile(i);
+    /* Never trust a stale dirty bit to fit the bounded buffer. */
+    if(slots==P3_CAP){slots++;break;}
+    FRAME_MAP[1+P3_CAP*2+slots++]=(uint16_t)i;
+    if(R16(0x0600e000+2*index)==tile)continue;
+    FRAME_MAP[1+2*jobs]=(uint16_t)index;
+    FRAME_MAP[2+2*jobs]=(uint16_t)tile;
+    jobs++;
+   }
+   FRAME_MAP[0]=(uint16_t)jobs;
+   FRAME_MAP[1+P3_CAP*3]=(uint16_t)slots;
+   p3_list_ready=slots==n;
+  }
+  if(!p3_list_ready)
+#endif
+  {
   dma((const void*)0x0600e000,FRAME_MAP,2048);
   for(unsigned i=0;i<WORLD_TILES;i++)if(light_tiles[i]&32)
    FRAME_MAP[((ring_y[i]&31)*32)+(ring_x[i]&31)]=(uint16_t)world_tile(i);
+  }
   if(coop_active){
    for(unsigned i=0;i<WORLD_TILES;i++)COOP_TERRAIN_INDEX[i]=0;
    for(unsigned i=0;i<n&&i<COOP_TERRAIN_STAGE_TILES;i++)COOP_TERRAIN_INDEX[COOP_TERRAIN_SLOTS[i]]=(uint8_t)(i+1);
@@ -2198,7 +2304,7 @@ static void draw(unsigned frame){
         unsigned bank=actor_plan[i]&15,band=actor_plan[i]>>4;
         int lift=i||hero_render_variants[coop_active?coop_id:0]==27?63:60;
         actor_infra_tint=i&&infravision_frame&&(behind_door||band);
-        int slot=crowd_actor_frame(&sprite_slot,base,m->dir,anim,count,(m->x>>8)-32,(m->y>>8)-lift,m->y>>8,&bank,i!=0,band);
+        int slot=crowd_actor_frame(&sprite_slot,base,m->dir,anim,count,(m->x>>8)-32,(m->y>>8)-lift,m->y>>8,&bank,i,band);
         actor_infra_tint=0;
         if(slot<0)continue;
         add_obj((m->x>>8)-cam_x-32,(m->y>>8)-cam_y-lift,m->y>>8,slot*64,bank,0,3);
@@ -2247,6 +2353,16 @@ static __attribute__((noinline)) void terrain_commit(void){
   for(unsigned j=0;j<n;j++)terrain_publish(COOP_TERRAIN_SLOTS[j],COOP_TERRAIN_STAGE+j*64);
   if(n==terrain_upload_count)return;
  }
+#if PERF_P3
+ if(!coop_active&&p3_list_ready){
+  unsigned count=FRAME_MAP[1+P3_CAP*3];
+  for(unsigned k=0;k<count;k++){
+   unsigned i=FRAME_MAP[1+P3_CAP*2+k];
+   terrain_publish(i,TERRAIN_CACHE+i*64);
+  }
+  return;
+ }
+#endif
  for(unsigned i=0;i<WORLD_TILES;i++)if(light_tiles[i]&32)terrain_publish(i,TERRAIN_CACHE+i*64);
 }
 /* The scan-following inner loop must execute from IWRAM. GamePak instruction
@@ -2300,6 +2416,34 @@ THUMB_FN static UI_FN void frame_repeat_transfer(void){
   * remaining work is bounded: a2KiB map and palette/OAM/register publication. */
  while(R16(0x04000006)<160){}
 }
+#if PERF_P1
+/* Compare only inside VBlank. The shadow already includes HUD, map, affine
+ * words and all retired entries. No mirror or checksum collision risk. */
+__attribute__((naked,noinline,section(".iwram.hot"),target("arm")))
+static unsigned p1_diff(const void *shadow,const void *live,unsigned groups){
+ __asm__ volatile(
+ "stmdb sp!,{r4-r10,lr}\n"
+ "1: ldmia r0!,{r3-r6}\n"
+ "ldmia r1!,{r7-r10}\n"
+ "cmp r3,r7\n" "cmpeq r4,r8\n" "cmpeq r5,r9\n" "cmpeq r6,r10\n"
+ "bne 2f\n" "subs r2,r2,#1\n" "bne 1b\n"
+ "2: mov r0,r2\n" "ldmia sp!,{r4-r10,lr}\n" "bx lr\n");
+}
+static UI_FN void p1_commit(void){
+ unsigned end=((game.area?TOWN_ACTOR_OAM:42)+(unsigned)object_count+1)&~1u;
+ unsigned limit=p1_last_limit>end?p1_last_limit:end;
+ unsigned was=p1_last_limit;p1_last_limit=(uint8_t)end;
+ /* Slot ownership is unknown after a menu/scene. Bound comparison cost in
+  * crowds; use the original transfer for a large or invalid working set. */
+ if(!was||limit>76||coop_active||R16(0x04000006)>210){
+    dma(oam,(void*)0x07000000,1024);return;
+ }
+ if(p1_diff(oam,(void*)0x07000000,limit/2))
+    dma(oam,(void*)0x07000000,limit*8);
+ if(p1_diff(oam+126*4,(void*)0x070003f0,1))
+    dma(oam+126*4,(void*)0x070003f0,16);
+}
+#endif
 static UI_FN void frame_commit(void){
     if(!(frame_state&1))return;
     unsigned death_upload=death_sprite_upload_pending(),terrain=terrain_upload_count;
@@ -2316,11 +2460,24 @@ static UI_FN void frame_commit(void){
     if(!(R16(0x04000000)&0x0100)){
         unsigned line;do{line=R16(0x04000006);}while(line<160||line>198);
     }
-    if(!game.area&&terrain)dma(FRAME_MAP,(void*)0x0600e000,2048);
+    if(!game.area&&terrain){
+#if PERF_P3
+        if(p3_list_ready){
+            unsigned jobs=FRAME_MAP[0];
+            for(unsigned i=0;i<jobs;i++)R16(0x0600e000+2*FRAME_MAP[1+2*i])=FRAME_MAP[2+2*i];
+        }else
+#endif
+        dma(FRAME_MAP,(void*)0x0600e000,2048);
+    }
     if(actor_palette_pending())actor_palette_commit();
     R16(0x04000010)=(uint16_t)cam_x;R16(0x04000012)=(uint16_t)cam_y;
     if(!game.area){presented_x=(int16_t)cam_x;presented_y=(int16_t)cam_y;}
-    dma(oam,(void*)0x07000000,1024);death_sprite_commit_end();
+#if PERF_P1
+    p1_commit();
+#else
+    dma(oam,(void*)0x07000000,1024);
+#endif
+    death_sprite_commit_end();
     lighting_hardware_commit();
     R16(0x04000000)=(0x3340|(R16(0x04000000)&0x0400))|(lighting_hardware_active()?0x4000:0)
         |outer_mask_gameplay();
@@ -2331,7 +2488,9 @@ static UI_FN void frame_commit(void){
 #include "quick_popup.inc"
 #include "link_diag_ui.inc"
 #include "coop_campaign.inc"
+#include "w5.h"
 #include "coop_runtime.inc"
+#include "w5_game.inc"
 #include "frontend.inc"
 static UI_FN void quest_redraw(void){
  ++crowd_mask_epoch;

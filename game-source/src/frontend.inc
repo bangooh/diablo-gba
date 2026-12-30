@@ -8,7 +8,7 @@
 #include "front_delta.inc"
 _Static_assert(FRONT_OPENING_FRAME_BYTES+FRONT_OPENING_SCRATCH_BYTES<=sizeof(town_map),"opening scratch exceeds suspended scene arena");
 volatile unsigned frontend_mode,frontend_frame,link_map_visible;
-static UI_FN void front_vblank(void){audio_update();while(R16(0x04000006)>=160){link_poll();}while(R16(0x04000006)<160){link_poll();}link_refresh((~R16(0x04000130))&1023);}
+static UI_FN void front_vblank(void){audio_update();while(R16(0x04000006)>=160){}while(R16(0x04000006)<160){}}
 static void front_sound_stop(void){R32(0x040000c4)=0;R16(0x04000106)=0;R16(0x04000084)=0;}
 static UI_FN void front_sound_start(void){
  front_sound_stop();R16(0x04000084)=0x80;R16(0x04000080)=0;R16(0x04000082)=0x0f04;
@@ -80,8 +80,9 @@ static UI_FN void front_join_notice(int y){
 static UI_FN void front_connecting(unsigned *page){
  uint8_t *pixels=(uint8_t*)town_map;
  for(unsigned i=0;i<38400;i++)pixels[i]=0;
- front_text(76,"CONNECTING...",254);
- front_join_notice(94);
+ front_text(76,link_state.search?"JOINING PARTY...":"OPENING PARTY...",254);
+ if(link_state.search){front_join_notice(94);front_info_text(137,"B CANCEL WHILE WAITING FOR HOST");}
+ else front_info_text(94,"GUESTS CAN JOIN DURING PLAY");
  front_present(page);
 }
 #include "frontend_ui.inc"
@@ -117,36 +118,6 @@ static UI_FN void front_movie(unsigned *page){
  front_sound_stop();R16(0x0400010a)=0;
 }
 /* The same 8-direction arrow tiles used by the gameplay automap, recolored per peer. */
-static UI_FN void link_map_pixel(uint8_t *pixels,int x,int y,unsigned color){
- if(x>=60&&x<180&&y>=20&&y<140)pixels[y*240+x]=(uint8_t)color;
-}
-static UI_FN void link_map_line(uint8_t *pixels,int x0,int y0,int x1,int y1){
- int dx=x1-x0,dy=y1-y0,sx=dx<0?-1:1,sy=dy<0?-1:1;
- if(dx<0)dx=-dx;if(dy<0)dy=-dy;int error=dx-dy;
- for(;;){link_map_pixel(pixels,x0,y0,253);if(x0==x1&&y0==y1)break;
-  int e=2*error;if(e>-dy){error-=dy;x0+=sx;}if(e<dx){error+=dx;y0+=sy;}
- }
-}
-static UI_FN __attribute__((target("thumb"),minsize)) void front_link_automap(uint8_t *pixels){
- int local=link_state.positions[link_state.role],lx=local&255,ly=local>>8;
- const int corners[4][2]={{0,0},{19,0},{19,10},{0,10}};
- for(int i=0;i<4;i++){
-  int j=(i+1)%4,ax=corners[i][0]-lx,ay=corners[i][1]-ly,bx=corners[j][0]-lx,by=corners[j][1]-ly;
-  link_map_line(pixels,120+(ax-ay)*3,80+map_round((ax+ay)*3,2),120+(bx-by)*3,80+map_round((bx+by)*3,2));
- }
- const unsigned colors[]={249,252,251,250};
- /* Local marker last so another player never hides your own position. */
- for(unsigned n=0;n<4;n++){
-  unsigned i=(link_state.role+1+n)&3;if(!(link_state.members&(1u<<i)))continue;
-  int dx=(link_state.positions[i]&255)-lx,dy=(link_state.positions[i]>>8)-ly;
-  int x=120+(dx-dy)*3,y=80+map_round((dx+dy)*3,2);
-  const uint8_t *arrow=map_arrows+(link_state.facing[i]&7)*32;
-  for(int yy=0;yy<8;yy++)for(int xx=0;xx<8;xx++)
-   if((arrow[yy*4+xx/2]>>((xx&1)*4))&15)link_map_pixel(pixels,x+xx-3,y+yy-3,colors[i]);
- }
- front_text(8,"PARTY AUTOMAP",254);
- front_text(144,"B EXIT",253);
-}
 /* Keep frontend input dispatch compact; gameplay rendering stays -O2. */
 static UI_FN __attribute__((target("thumb"),minsize)) unsigned frontend_run(int opening){
  unsigned page=0,choice=0,ticks=0,prev=0,new_choice=0,credit_scroll=0,credit_repeat=0;
@@ -179,24 +150,20 @@ static UI_FN __attribute__((target("thumb"),minsize)) unsigned frontend_run(int 
   }else if(mode==8){
    uint8_t *pixels=(uint8_t*)town_map;
    for(unsigned i=0;i<38400;i++)pixels[i]=0;
-   if(link_map_visible){front_link_automap(pixels);}
+   front_text(8,"MULTIPLAYER",254);
+   front_text(28,link_state.radio?"WIRELESS":"LINK CABLE",253);
+   for(int x=22;x<218;x++)pixels[45*240+x]=pixels[121*240+x]=253;
+   if(link_state.error){front_text(72,"LINK ERROR",254);front_text(94,"B  RETURN TO MENU",253);}
+   else if(link_state.search){front_text(66,"FINDING PARTY...",254);front_text(94,"B  CANCEL",253);}
    else{
-   front_text(8,"MULTIPLAYER LOBBY",254);
-   const char *roles[]={"HOST / PLAYER 1","CLIENT / PLAYER 2","CLIENT / PLAYER 3","CLIENT / PLAYER 4"};
-   front_text(24,!link_state.packets?"CONNECT 2 TO 4 SYSTEMS":roles[link_state.role],253);
-   front_text(40,(link_state.launch||link_state.game_ready)?"CONNECTING...":link_state.connected?"SAVED HEROES / READY":link_state.packets?"LINK LOST / PAUSED":"WAITING FOR LINK",254);
-   for(int x=19;x<=220;x++){pixels[60*240+x]=253;pixels[120*240+x]=253;}
-   for(int y=60;y<=120;y++){pixels[y*240+19]=253;pixels[y*240+220]=253;}
-   const unsigned colors[]={249,252,251,250};
-   for(unsigned i=0;i<4;i++){
-    if(!(link_state.members&(1u<<i)))continue;
-    int x=20+(link_state.positions[i]&255)*10,y=61+(link_state.positions[i]>>8)*5;
-    for(int dy=-2;dy<=2;dy++)for(int dx=-2;dx<=2;dx++)pixels[(y+dy)*240+x+dx]=colors[i];
+    /* Right-aligned keys and a common action column in the native font. */
+    front_text_at(47,54,"A:",254);front_text_at(98,54,"CREATE GAME",253);
+    front_text_at(33,70,"START:",254);front_text_at(87,70,"JOIN GAME",253);
+    front_text_at(32,86,"SELECT:",254);front_text_at(94,86,"REJOIN GAME",253);
+    front_text_at(48,102,"R:",254);front_text_at(145,102,"CREATE GAME WITH CPU PARTY",253);
    }
-   front_text(126,link_state.role?"WAIT FOR HOST / B EXIT":"A START / B EXIT",253);
-   /* Offline CPU play must not depend on the serial master/slave pin. */
-   front_info_text(143,link_can_start_cpu(&link_state)?"R: PLAY WITH CPU PARTY":"YOUR SAVED HERO WILL JOIN THE HOST'S WORLD.");
-   }
+   front_info_text(133,"HOST CAN START ALONE.  B BACK");
+   front_info_text(145,"USE THE SAME BUILD ON ALL SYSTEMS");
   }else if(mode==9){
    front_difficulty_screen(choice);
   }else if(mode==2){front_text(139,"PRESS START",254);}
@@ -223,13 +190,23 @@ static UI_FN __attribute__((target("thumb"),minsize)) unsigned frontend_run(int 
    else if(pressed&KEY_B)audio_ui(AUDIO_UI_MOVE);
    else if((pressed&(KEY_UP|KEY_DOWN))&&(mode==3||mode==4||mode==9||mode==10||(mode==7&&saved)))audio_ui(AUDIO_UI_MOVE);
   }else if(pressed&KEY_B)audio_ui(AUDIO_UI_MOVE);
-  else if(((pressed&KEY_R)&&link_can_start_cpu(&link_state))||(!link_state.role&&link_state.connected&&!link_state.launch&&(pressed&(KEY_A|KEY_R))))audio_ui(AUDIO_UI_SELECT);
+  else if(pressed&(KEY_A|KEY_START|KEY_R|KEY_SELECT))audio_ui(AUDIO_UI_SELECT);
   if(mode==2){if((pressed&(KEY_A|KEY_B|KEY_START))||ticks>=420){frontend_mode=3;choice=0;ticks=0;}continue;}
   if(mode==8){
-   if(link_can_start_cpu(&link_state)&&(pressed&KEY_R)){link_close();link_state.role=0;link_state.members=1;coop_cpu_mask=14;front_connecting(&page);frontend_mode=0;return 100;}
-   if(!link_state.role&&link_state.connected&&!link_state.launch&&(pressed&(KEY_A|KEY_R))){link_state.cpu_mask=(pressed&KEY_R)?15u&~link_state.members:0;link_state.launch_acks=0;link_state.launch=1;}
-   if((!link_state.role&&link_state.launch&&((link_state.launch_acks&link_state.members)==(link_state.members&~1u)))||link_state.game_ready){coop_cpu_mask=link_state.cpu_mask;link_state.active=0;front_connecting(&page);frontend_mode=0;return 100;}
-   if(pressed&KEY_B){link_close();frontend_mode=3;choice=1;front_palette(asset_front_palette);}continue;}
+   if(pressed&KEY_B){link_close();frontend_mode=3;choice=1;front_palette(asset_front_palette);continue;}
+   if(link_state.error)continue;
+   if(link_state.search){
+    int found=link_find();
+    if(found<0||++link_map_visible>360){link_state.search=0;link_state.error=1;continue;}
+    if(found){link_state.slave=found;link_state.active=1;front_connecting(&page);frontend_mode=0;return 101;}
+   }else if(pressed&(KEY_START|KEY_SELECT)){
+    if(!link_search())link_state.error=1;else if(pressed&KEY_SELECT)link_state.search=2;
+   }else if(pressed&(KEY_A|KEY_R)){
+    if(!link_host()){link_state.error=1;continue;}
+    coop_cpu_mask=(pressed&KEY_R)?14:0;front_connecting(&page);frontend_mode=0;return 100;
+   }
+   continue;
+  }
   if(mode==5){
    unsigned move=pressed&(KEY_UP|KEY_DOWN);
    if(held&(KEY_UP|KEY_DOWN)){if(++credit_repeat>5&&!(credit_repeat&1))move=held&(KEY_UP|KEY_DOWN);}else credit_repeat=0;
@@ -278,6 +255,7 @@ static UI_FN void frontend_enter(unsigned *animation,int opening){
  if(opening&&save_read()){brightness_level=options_brightness_unpack(save_buffer.metadata_padding3);options_volume_apply(save_buffer.metadata_padding);dpad_rotation=options_dpad_unpack(save_buffer.metadata_padding3);map_layout_set(options_map_unpack(save_buffer.metadata_padding3));}
  retry_frontend:
  audio_stop();unsigned action=frontend_run(opening);audio_stop();front_sound_stop();
+ if(action==101){if(w5_guest()){*animation=0;return;}opening=0;goto retry_frontend;}
  if(action==100){coop_enter();*animation=0;return;}
  int valid=save_read();CharacterState hero;if(valid)hero=save_buffer.hero;
  if(action==2&&!valid){opening=0;goto retry_frontend;}

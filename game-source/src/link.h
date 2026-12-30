@@ -1,31 +1,24 @@
-#ifndef LINK_H
-#define LINK_H
+#pragma once
 #include <stdint.h>
-/* v110 lobby protocol. A starts the separate co-op session/character import. */
-/* D109 changes cauldron generation and Telekinesis targets; reject mixed-version lockstep. */
-enum { LINK_WORDS=10, LINK_MAGIC=0xd094, LINK_VERSION=0xd109, LINK_SYNC=0xf094, LINK_INPUT=1, LINK_STATE=2, LINK_TIMEOUT=120 };
 typedef struct {
- uint16_t window[4][LINK_WORDS],tx[LINK_WORDS];
- uint16_t sequence,received[4],keys,remote_keys[4],scene,positions[4],facing[4];
- unsigned packets,errors,age[4],role,connected,have_sequence,tx_index,active;
- unsigned members,launch,launch_acks,game_ready,cpu_mask;
- unsigned last_start;
+ unsigned role,members,active,errors,packets;
+ uint8_t radio,slave,search,error;
 } LinkState;
-/* Serial role alone does not imply a peer exists (including emulators).
- * Allow offline play before the first packet or after the roster times out. */
-/* Lobby-only: keep the out-of-line copy out of the IWRAM catch-all. */
-__attribute__((section(".text.ui"))) static inline int link_can_start_cpu(const LinkState *s){
- return s->role<4&&!s->connected&&!s->launch&&!s->game_ready&&
-        (!s->packets||s->members==(1u<<s->role));
-}
-void link_reset(LinkState *s,unsigned role);
-void link_receive(LinkState *s,unsigned peer,uint16_t word);
-void link_frame(LinkState *s,unsigned keys);
-uint16_t link_next_word(LinkState *s);
-uint16_t link_crc(const uint16_t *p);
 extern LinkState link_state;
 void link_open(void);
 void link_close(void);
-void link_poll(void);
-void link_refresh(unsigned keys);
-#endif
+int link_host(void);
+int link_search(void);
+int link_find(void);
+void w_disconnect(unsigned slot);
+void w_host_io(const uint16_t *tx,unsigned n,uint16_t rx[4][8]);
+int w_guest_io(const uint16_t *reply,uint16_t *rx);
+int w_radio_present(void);
+void w_radio_stop(void);
+int w_radio_host(void);
+int w_radio_search(void);
+int w_radio_find(void);
+void w_radio_kick(unsigned slot);
+int w_radio_send(const uint16_t *data,unsigned words);
+int w_radio_recv(uint16_t *data,unsigned host);
+int w_radio_scan(void);
