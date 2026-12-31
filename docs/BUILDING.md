@@ -81,6 +81,23 @@ Use Linux paths (`/mnt/c/...` for Windows files), not `C:/...`.
 The tested generation platform is Linux x86-64; WSL itself has not yet been
 validated end to end. Native macOS generation is also not supported by this entry point.
 
+## Docker (isolated, no host install)
+
+`docker/build.sh` runs the complete generation inside a container built from
+`docker/Dockerfile`, with Python, ffmpeg, Zig 0.13.0 and the Arm GNU Toolchain
+14.2.rel1 isolated from the host. Only Docker itself is required:
+
+```sh
+docker/build.sh --mpq /path/to/DIABDAT.MPQ --output /path/to/new-diablo-build
+```
+
+Pass `--installer /path/to/setup_diablo_*.exe` instead of `--mpq` to have the
+container extract `DIABDAT.MPQ` from a GOG Inno Setup installer with
+`innoextract` before generation. Extra arguments (`--resume`,
+`--expected-mpq-sha256`, ...) are forwarded to `regenerate_complete.py`. The
+output directory rules above still apply: it must be new and outside this
+source tree.
+
 ## MPQ checksums and diagnostics
 
 The entry point now checks dependencies and prints input size, MD5 and SHA-256
